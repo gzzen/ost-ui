@@ -1,16 +1,16 @@
 /**
  * Application shell and hash router (F0.6 + M2.1).
  *
- * Renders the sticky topbar (brand, primary navigation, clickable backend
- * health chip, and disconnect button) and mounts either `<AuthGate />` when
- * unauthenticated or the active top-level view (`JobsView` for `#/jobs`, or a
- * job workspace placeholder until M2.3 is added).
+ * Coordinates hash-based client routing (`#/jobs`, `#/jobs/:jobId`), passes
+ * primary navigation entries to `<Topbar />`, and renders either `<AuthGate />`
+ * when unauthenticated or the active top-level view.
  */
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LogOut } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthGate } from './components/AuthGate';
 import { JobsView } from './components/JobsView';
+import { Topbar, type TopbarNavItem } from './components/Topbar';
 import { CopyButton } from './components/ui';
 
 /** Client-side hash routes currently mounted in the shell. */
@@ -38,21 +38,10 @@ function navigateHash(route: Route) {
   }
 }
 
-/** Derives a compact display host label from the configured API base URL. */
-function formatTargetLabel(baseUrl: string): string {
-  if (baseUrl === '/api/v1') return 'localhost:8080';
-  try {
-    return new URL(baseUrl).host;
-  } catch {
-    return baseUrl;
-  }
-}
-
-/** Inner shell consuming `AppContext` for auth state, health status, routing, and disconnect. */
+/** Inner shell coordinating auth gating, topbar navigation, and active route rendering. */
 function AppShell() {
-  const { apiKey, baseUrl, health, checkHealth, clearApiKey } = useApp();
+  const { apiKey } = useApp();
   const [route, setRoute] = useState<Route>(() => parseHashRoute());
-  const targetLabel = formatTargetLabel(baseUrl);
 
   useEffect(() => {
     const onHashChange = () => setRoute(parseHashRoute());
@@ -65,70 +54,18 @@ function AppShell() {
     navigateHash(next);
   };
 
+  const navItems: TopbarNavItem[] = [
+    {
+      id: 'jobs',
+      label: 'Jobs',
+      active: route.page === 'jobs' || route.page === 'job',
+      onSelect: () => go({ page: 'jobs' }),
+    },
+  ];
+
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="topbar-left">
-            <button type="button" className="brand" onClick={() => go({ page: 'jobs' })}>
-              <span className="brand-mark">OS</span>
-              <span>OpenScientist</span>
-            </button>
-
-            {apiKey && (
-              <nav className="nav-links" aria-label="Primary">
-                <button
-                  type="button"
-                  className={`nav-btn ${route.page === 'jobs' || route.page === 'job' ? 'active' : ''}`}
-                  onClick={() => go({ page: 'jobs' })}
-                >
-                  Jobs
-                </button>
-              </nav>
-            )}
-          </div>
-
-          <div className="topbar-right">
-            <button
-              type="button"
-              className="health-chip"
-              onClick={() => void checkHealth()}
-              title={
-                health.status === 'error'
-                  ? `API unreachable: ${health.message} (click to retry)`
-                  : 'Click to re-check GET /api/v1/health'
-              }
-            >
-              <span
-                className={`dot ${
-                  health.status === 'ok'
-                    ? 'dot-ok'
-                    : health.status === 'checking'
-                      ? 'dot-warn dot-pulse'
-                      : 'dot-err'
-                }`}
-              />
-              {health.status === 'ok'
-                ? `${targetLabel} · ${health.data.version}`
-                : health.status === 'checking'
-                  ? 'checking…'
-                  : 'offline'}
-            </button>
-
-            {apiKey && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={clearApiKey}
-                title="Clear stored API key and disconnect"
-              >
-                <LogOut size={13} />
-                <span>Disconnect</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      <Topbar navItems={navItems} onBrandClick={() => go({ page: 'jobs' })} />
 
       <main className="main-container">
         {!apiKey ? (
