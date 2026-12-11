@@ -1,19 +1,41 @@
 /**
- * Minimal Level 0 application shell (F0.6).
+ * Application shell and hash router (F0.6 + M2.1).
  *
- * Renders the sticky topbar (brand, empty primary nav slot, clickable backend
- * health chip, and disconnect button) plus either `<AuthGate />` when signed
- * out or a minimal placeholder workspace card ready for Level 2 feature pages.
+ * Renders the sticky topbar (brand, primary navigation, clickable backend
+ * health chip, and disconnect button) and mounts either `<AuthGate />` when
+ * unauthenticated or the active top-level view (`JobsView` for `#/jobs`, or a
+ * job workspace placeholder until M2.3 is added).
  */
-import { LogOut } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, LogOut } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthGate } from './components/AuthGate';
+import { JobsView } from './components/JobsView';
+import { CopyButton } from './components/ui';
 
-/** Displays only the key name prefix before `:` so the secret never renders in the UI. */
-function maskKeyName(apiKey: string): string {
-  const colonIdx = apiKey.indexOf(':');
-  if (colonIdx > 0) return `${apiKey.slice(0, colonIdx)}:••••`;
-  return '••••';
+/** Client-side hash routes currently mounted in the shell. */
+type Route =
+  | { page: 'jobs' }
+  | { page: 'job'; jobId: string };
+
+/** Parses `window.location.hash` into a typed `Route` (defaults to `{ page: 'jobs' }`). */
+function parseHashRoute(): Route {
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  if (!hash || hash === 'jobs') return { page: 'jobs' };
+  if (hash.startsWith('jobs/')) {
+    const id = decodeURIComponent(hash.slice(5));
+    if (id) return { page: 'job', jobId: id };
+  }
+  return { page: 'jobs' };
+}
+
+/** Updates `window.location.hash` to match `route` so browser back/forward stays in sync. */
+function navigateHash(route: Route) {
+  const target =
+    route.page === 'job' ? `#/jobs/${encodeURIComponent(route.jobId)}` : '#/jobs';
+  if (window.location.hash !== target) {
+    window.location.hash = target;
+  }
 }
 
 /** Derives a compact display host label from the configured API base URL. */
@@ -26,23 +48,44 @@ function formatTargetLabel(baseUrl: string): string {
   }
 }
 
-/** Inner shell consuming `AppContext` for auth state, health status, and disconnect action. */
+/** Inner shell consuming `AppContext` for auth state, health status, routing, and disconnect. */
 function AppShell() {
   const { apiKey, baseUrl, health, checkHealth, clearApiKey } = useApp();
+  const [route, setRoute] = useState<Route>(() => parseHashRoute());
   const targetLabel = formatTargetLabel(baseUrl);
+
+  useEffect(() => {
+    const onHashChange = () => setRoute(parseHashRoute());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const go = (next: Route) => {
+    setRoute(next);
+    navigateHash(next);
+  };
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
           <div className="topbar-left">
-            <span className="brand" style={{ cursor: 'default' }}>
+            <button type="button" className="brand" onClick={() => go({ page: 'jobs' })}>
               <span className="brand-mark">OS</span>
               <span>OpenScientist</span>
-            </span>
+            </button>
 
-            {/* Empty primary navigation slot reserved for Level 2 top-level pages. */}
-            {apiKey && <nav className="nav-links" aria-label="Primary" />}
+            {apiKey && (
+              <nav className="nav-links" aria-label="Primary">
+                <button
+                  type="button"
+                  className={`nav-btn ${route.page === 'jobs' || route.page === 'job' ? 'active' : ''}`}
+                  onClick={() => go({ page: 'jobs' })}
+                >
+                  Jobs
+                </button>
+              </nav>
+            )}
           </div>
 
           <div className="topbar-right">
@@ -90,40 +133,30 @@ function AppShell() {
       <main className="main-container">
         {!apiKey ? (
           <AuthGate />
+        ) : route.page === 'jobs' ? (
+          <JobsView onSelectJob={(jobId) => go({ page: 'job', jobId })} />
         ) : (
-          /* Placeholder workspace slot ready to mount Level 2 views (Jobs, Skills, Settings). */
+          /* Placeholder target until M2.3 (Job Workspace Shell) is mounted. */
           <section className="stack">
             <div className="page-header">
-              <div>
-                <h1 className="page-title">Workspace</h1>
-                <p className="page-subtitle">
-                  Level 0 starter frame connected and ready for feature modules.
-                </p>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => go({ page: 'jobs' })}
+                >
+                  <ArrowLeft size={14} />
+                  Jobs
+                </button>
+                <h1 className="page-title mono">{route.jobId}</h1>
+                <CopyButton text={route.jobId} label="Copy ID" />
               </div>
-              <span className="badge badge-success">Connected</span>
             </div>
-
-            <div className="card card-pad stack">
-              <div className="kv-grid">
-                <div>
-                  <div className="kv-label">Endpoint</div>
-                  <div className="kv-value mono">{baseUrl}</div>
-                </div>
-                <div>
-                  <div className="kv-label">API Key</div>
-                  <div className="kv-value mono">{maskKeyName(apiKey)}</div>
-                </div>
-                <div>
-                  <div className="kv-label">Backend Health</div>
-                  <div className="kv-value mono">
-                    {health.status === 'ok'
-                      ? `${health.data.status} (v${health.data.version})`
-                      : health.status === 'checking'
-                        ? 'checking…'
-                        : health.message}
-                  </div>
-                </div>
-              </div>
+            <div className="card card-pad">
+              <p className="muted text-sm" style={{ margin: 0 }}>
+                Job Workspace Shell (M2.3) is not mounted yet. Use the Jobs button above to return
+                to the list.
+              </p>
             </div>
           </section>
         )}
