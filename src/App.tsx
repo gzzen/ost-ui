@@ -1,17 +1,16 @@
 /**
- * Application shell and hash router (F0.6 + M2.1).
+ * Application shell and hash router (F0.6 + M2.1 + M2.3).
  *
  * Coordinates hash-based client routing (`#/jobs`, `#/jobs/:jobId`), passes
  * primary navigation entries to `<Topbar />`, and renders either `<AuthGate />`
- * when unauthenticated or the active top-level view.
+ * when unauthenticated or the active top-level view (`JobsView` / `JobDetailView`).
  */
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthGate } from './components/AuthGate';
+import { JobDetailView } from './components/job';
 import { JobsView } from './components/jobs';
 import { Topbar, type TopbarNavItem } from './components/Topbar';
-import { CopyButton } from './components/ui';
 
 /** Client-side hash routes currently mounted in the shell. */
 type Route =
@@ -73,29 +72,7 @@ function AppShell() {
         ) : route.page === 'jobs' ? (
           <JobsView onSelectJob={(jobId) => go({ page: 'job', jobId })} />
         ) : (
-          /* Placeholder target until M2.3 (Job Workspace Shell) is mounted. */
-          <section className="stack">
-            <div className="page-header">
-              <div className="row">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => go({ page: 'jobs' })}
-                >
-                  <ArrowLeft size={14} />
-                  Jobs
-                </button>
-                <h1 className="page-title mono">{route.jobId}</h1>
-                <CopyButton text={route.jobId} label="Copy ID" />
-              </div>
-            </div>
-            <div className="card card-pad">
-              <p className="muted text-sm" style={{ margin: 0 }}>
-                Job Workspace Shell (M2.3) is not mounted yet. Use the Jobs button above to return
-                to the list.
-              </p>
-            </div>
-          </section>
+          <JobDetailView jobId={route.jobId} onBack={() => go({ page: 'jobs' })} />
         )}
       </main>
     </div>
