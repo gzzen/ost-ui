@@ -18,7 +18,6 @@ export {
 export {
   DiscoveryToolbar,
   type DiscoverySectionId,
-  type DiscoverySectionTabItem,
   type DiscoveryToolbarProps,
   type DiscoveryViewMode,
 } from './DiscoveryToolbar';

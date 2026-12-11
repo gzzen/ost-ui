@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 12px;
+  padding: 10px 17px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -28,9 +28,24 @@
   background: var(--surface-hover);
 }
 
+.stat-card-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-muted);
+  transition: color 120ms ease;
+}
+
+.stat-card:hover .stat-card-icon {
+  color: var(--ink-secondary);
+}
+
 .stat-card-hot {
   border-color: var(--info-border);
   background: var(--info-bg);
+}
+
+.stat-card-hot .stat-card-icon {
+  color: var(--info-ink);
 }
 
 .stat-card-num {

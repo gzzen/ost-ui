@@ -8,7 +8,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  Activity,
+  ArrowLeft,
   BarChart3,
   BookOpen,
   FileText,
@@ -30,7 +30,6 @@ import { DiscoveryStreamBar } from './DiscoveryStreamBar';
 import {
   DiscoveryToolbar,
   type DiscoverySectionId,
-  type DiscoverySectionTabItem,
   type DiscoveryViewMode,
 } from './DiscoveryToolbar';
 import {
@@ -150,59 +149,49 @@ export function DiscoveryPanel({
     visualizations: filtered.visualizations.length,
   };
 
-  const sectionTabs: DiscoverySectionTabItem[] = [
-    { id: 'all', label: 'All', icon: <Activity size={13} /> },
+  const statItems: DiscoveryStatItem[] = [
     {
-      id: 'summaries',
+      target: 'summaries',
       label: 'Summaries',
       count: countBySection.summaries,
       changedKey: 'iteration_summaries',
       icon: <FileText size={13} />,
     },
     {
-      id: 'hypotheses',
+      target: 'hypotheses',
       label: 'Hypotheses',
       count: countBySection.hypotheses,
       changedKey: 'hypotheses',
       icon: <Lightbulb size={13} />,
     },
     {
-      id: 'findings',
+      target: 'findings',
       label: 'Findings',
       count: countBySection.findings,
       changedKey: 'findings',
       icon: <FlaskConical size={13} />,
     },
     {
-      id: 'actions',
+      target: 'actions',
       label: 'Actions',
       count: countBySection.actions,
       changedKey: 'actions',
       icon: <Terminal size={13} />,
     },
     {
-      id: 'literature',
+      target: 'literature',
       label: 'Literature',
       count: countBySection.literature,
       changedKey: 'literature',
       icon: <BookOpen size={13} />,
     },
     {
-      id: 'visualizations',
+      target: 'visualizations',
       label: 'Visualizations',
       count: countBySection.visualizations,
       changedKey: 'visualizations',
       icon: <BarChart3 size={13} />,
     },
-  ];
-
-  const statItems: DiscoveryStatItem[] = [
-    { target: 'summaries', label: 'Summaries', count: countBySection.summaries, changedKey: 'iteration_summaries' },
-    { target: 'hypotheses', label: 'Hypotheses', count: countBySection.hypotheses, changedKey: 'hypotheses' },
-    { target: 'findings', label: 'Findings', count: countBySection.findings, changedKey: 'findings' },
-    { target: 'actions', label: 'Actions', count: countBySection.actions, changedKey: 'actions' },
-    { target: 'literature', label: 'Literature', count: countBySection.literature, changedKey: 'literature' },
-    { target: 'visualizations', label: 'Visualizations', count: countBySection.visualizations, changedKey: 'visualizations' },
   ];
 
   const liveAgentStatus = lastKnowledgeUpdate?.agent_status ?? knowledge?.agent_status ?? null;
@@ -240,14 +229,9 @@ export function DiscoveryPanel({
       <DiscoveryOverviewMeta jobId={jobId} knowledge={knowledge} />
 
       <DiscoveryToolbar
-        sectionTabs={sectionTabs}
-        activeSection={activeSection}
-        onSelectSection={setActiveSection}
         availableIterations={availableIterations}
         selectedIteration={selectedIteration}
         onSelectIteration={setSelectedIteration}
-        recentlyChanged={recentlyChanged}
-        streamState={streamState}
       />
 
       {activeSection === 'all' ? (
@@ -299,18 +283,37 @@ export function DiscoveryPanel({
       ) : (
         (() => {
           const slot = sections[activeSection];
-          if (slot) return slot.render(makeRenderCtx(false));
           const meta = SECTION_ORDER.find((m) => m.id === activeSection);
           return (
-            <div className="card empty-state">
-              <div>
-                {meta ? `${meta.label} (${meta.moduleId})` : activeSection} is not mounted yet.
+            <div className="stack" style={{ gap: 12 }}>
+              <div className="row" style={{ gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setActiveSection('all')}
+                >
+                  <ArrowLeft size={13} />
+                  All
+                </button>
+                <span className="section-label" style={{ marginBottom: 0 }}>
+                  {meta?.label ?? activeSection} ({countBySection[activeSection]})
+                </span>
               </div>
-              <p>
-                {countBySection[activeSection]} item
-                {countBySection[activeSection] === 1 ? '' : 's'} available in the current
-                iteration filter.
-              </p>
+
+              {slot ? (
+                slot.render(makeRenderCtx(false))
+              ) : (
+                <div className="card empty-state">
+                  <div>
+                    {meta ? `${meta.label} (${meta.moduleId})` : activeSection} is not mounted yet.
+                  </div>
+                  <p>
+                    {countBySection[activeSection]} item
+                    {countBySection[activeSection] === 1 ? '' : 's'} available in the current
+                    iteration filter.
+                  </p>
+                </div>
+              )}
             </div>
           );
         })()
