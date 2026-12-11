@@ -33,7 +33,7 @@ export function DiscoveryOverviewMeta({ jobId, knowledge }: DiscoveryOverviewMet
         </div>
       )}
 
-      {dataFiles.length > 0 && (
+      {/* {dataFiles.length > 0 && (
         <div className="row text-xs muted" style={{ gap: 6 }}>
           <span className="section-label" style={{ marginBottom: 0 }}>
             Dataset:
@@ -45,7 +45,7 @@ export function DiscoveryOverviewMeta({ jobId, knowledge }: DiscoveryOverviewMet
           ))}
           {fileSizeMb != null && <span className="mono subtle">{fileSizeMb} MB</span>}
         </div>
-      )}
+      )} */}
     </>
   );
 }
