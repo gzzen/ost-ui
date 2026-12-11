@@ -1,9 +1,9 @@
 /**
  * Jobs data table with loading and empty states (M2.1).
  */
-import { Globe, Lock } from 'lucide-react';
+// import { Globe, Lock } from 'lucide-react';
 import type { JobResponse } from '../../api/types/jobs';
-import { formatRelativeTime, shortId } from '../../utils/format';
+import { formatRelativeTime /* , shortId */ } from '../../utils/format';
 import { StatusBadge } from '../ui';
 
 export interface JobsTableProps {
@@ -33,9 +33,9 @@ export function JobsTable({ jobs, loading, statusFilter, onSelectJob }: JobsTabl
               <th>Investigation</th>
               <th>Status</th>
               <th>Iterations</th>
-              <th>Visibility</th>
+              {/* <th>Visibility</th> */}
               <th>Updated</th>
-              <th>ID</th>
+              {/* <th>ID</th> */}
             </tr>
           </thead>
           <tbody>
@@ -69,16 +69,16 @@ export function JobsTable({ jobs, loading, statusFilter, onSelectJob }: JobsTabl
                 <td className="mono text-xs muted">
                   {job.current_iteration} / {job.max_iterations}
                 </td>
-                <td>
+                {/* <td>
                   <span className="row text-xs muted" style={{ gap: 5 }}>
                     {job.is_public ? <Globe size={12} /> : <Lock size={12} />}
                     {job.is_public ? 'Public' : 'Private'}
                   </span>
-                </td>
+                </td> */}
                 <td className="text-xs muted" title={job.updated_at}>
                   {formatRelativeTime(job.updated_at)}
                 </td>
-                <td className="mono text-xs subtle">{shortId(job.id)}</td>
+                {/* <td className="mono text-xs subtle">{shortId(job.id)}</td> */}
               </tr>
             ))}
           </tbody>

@@ -10,7 +10,7 @@ import { Plus, RefreshCw } from 'lucide-react';
 import type { JobResponse } from '../../api/types/jobs';
 import { useApp } from '../../context/AppContext';
 import { ErrorBanner } from '../ui';
-import { JobJumpForm } from './JobJumpForm';
+// import { JobJumpForm } from './JobJumpForm';
 import { JobsPagination } from './JobsPagination';
 import { JobsTable } from './JobsTable';
 import { JobStatusFilters } from './JobStatusFilters';
@@ -73,16 +73,13 @@ export function JobsView({ onSelectJob, onRequestCreate, refreshKey = 0 }: JobsV
 
   return (
     <div className="stack">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Jobs</h1>
-          <p className="page-subtitle">
-            {total} owned {total === 1 ? 'investigation' : 'investigations'}
-          </p>
-        </div>
+      <div className="page-header" style={{ alignItems: 'center' }}>
+        <h1 className="page-title" style={{ flex: 1 }}>
+          Jobs
+        </h1>
 
         <div className="row">
-          <JobJumpForm onJump={onSelectJob} />
+          {/* <JobJumpForm onJump={onSelectJob} /> */}
 
           <button
             type="button"
