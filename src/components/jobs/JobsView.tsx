@@ -74,7 +74,7 @@ export function JobsView({ onSelectJob, onRequestCreate, refreshKey = 0 }: JobsV
   return (
     <div className="stack">
       <div className="page-header" style={{ alignItems: 'center' }}>
-        <h1 className="page-title" style={{ flex: 1 }}>
+        <h1 className="page-title-main" style={{ flex: 1 }}>
           Jobs
         </h1>
 
