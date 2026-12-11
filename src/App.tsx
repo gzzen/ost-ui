@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthGate } from './components/AuthGate';
-import { JobDetailView } from './components/job';
+import { buildJobTabs, JobDetailView } from './components/job';
 import { JobsView } from './components/jobs';
 import { Topbar, type TopbarNavItem } from './components/Topbar';
 
@@ -72,7 +72,11 @@ function AppShell() {
         ) : route.page === 'jobs' ? (
           <JobsView onSelectJob={(jobId) => go({ page: 'job', jobId })} />
         ) : (
-          <JobDetailView jobId={route.jobId} onBack={() => go({ page: 'jobs' })} />
+          <JobDetailView
+            jobId={route.jobId}
+            onBack={() => go({ page: 'jobs' })}
+            buildTabs={buildJobTabs}
+          />
         )}
       </main>
     </div>

@@ -13,3 +13,4 @@ export {
   type AwaitingFeedbackBannerProps,
 } from './AwaitingFeedbackBanner';
 export { JobTabHost, type JobTabDefinition, type JobTabHostProps } from './JobTabHost';
+export { buildJobTabs } from './jobTabs';

@@ -1,0 +1,53 @@
+/**
+ * Discovery Dashboard feature styles (M3.2).
+ *
+ * Opt-in stylesheet imported directly by `DiscoveryStatStrip.tsx` so these
+ * feature-specific rules stay out of the core F0.3 CSS profile until M3.2 is mounted.
+ */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.stat-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.stat-card-hot {
+  border-color: var(--info-border);
+  background: var(--info-bg);
+}
+
+.stat-card-num {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+@media (max-width: 900px) {
+  .stat-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
