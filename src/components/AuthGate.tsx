@@ -54,8 +54,7 @@ export function AuthGate() {
             <h1 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Connect to OpenScientist</h1>
           </div>
           <p className="muted text-sm" style={{ margin: 0 }}>
-            Authenticate with a Bearer API key (<span className="mono">name:secret</span>). You can
-            generate one in OpenScientist under{' '}
+            Generate in OpenScientist: {' '}
             <a
               href="http://localhost:8080"
               target="_blank"
@@ -90,16 +89,13 @@ export function AuthGate() {
               style={{ paddingLeft: 0 }}
               onClick={() => setShowAdvanced((v) => !v)}
             >
-              {showAdvanced ? 'Hide' : 'Configure'} API endpoint ({urlInput})
+              {showAdvanced ? 'Hide' : 'Configure'} API endpoint
             </button>
             {showAdvanced && (
               <div style={{ marginTop: 8 }}>
                 <label className="field">
                   <span className="field-label">
                     API Base URL
-                    <span className="field-hint">
-                      Default /api/v1 proxies to http://localhost:8080/api/v1
-                    </span>
                   </span>
                   <input
                     type="text"
@@ -114,7 +110,6 @@ export function AuthGate() {
           </div>
 
           <div className="row-between" style={{ marginTop: 4 }}>
-            <span className="text-xs subtle">Stored locally in your browser only.</span>
             <button type="submit" className="btn btn-primary" disabled={testing}>
               {testing ? 'Verifying…' : 'Connect'}
               <ArrowRight size={14} />
