@@ -48,6 +48,25 @@
   color: var(--info-ink);
 }
 
+.iter-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.iter-stepper-input {
+  width: 56px;
+  height: 27px;
+  padding: 2px 6px;
+  text-align: center;
+}
+
+.iter-stepper-btn {
+  width: 27px;
+  height: 27px;
+  padding: 0;
+}
+
 .stat-card-num {
   font-size: 18px;
   font-weight: 600;
