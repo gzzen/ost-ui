@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthGate } from './components/AuthGate';
-import { JobsView } from './components/JobsView';
+import { JobsView } from './components/jobs';
 import { Topbar, type TopbarNavItem } from './components/Topbar';
 import { CopyButton } from './components/ui';
 
