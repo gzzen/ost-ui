@@ -21,6 +21,7 @@ import {
 export interface PluginsOptionsTabProps {
   fields: AdvancedJobFields;
   meta: PipelineMetadataState;
+  showHints: boolean;
   onPatch: (patch: Partial<AdvancedJobFields>) => void;
 }
 
@@ -30,6 +31,7 @@ function PluginConfigCard({
   draft,
   profileDefaults,
   envelopeSchema,
+  showHints,
   onChange,
 }: {
   plugin: PipelinePluginDescriptor;
@@ -39,6 +41,7 @@ function PluginConfigCard({
     config?: Record<string, unknown>;
   };
   envelopeSchema: PipelineMetadataState['schema'];
+  showHints: boolean;
   onChange: (next: PluginDraft) => void;
 }) {
   const [showEnvelope, setShowEnvelope] = useState(false);
@@ -78,7 +81,7 @@ function PluginConfigCard({
                 </span>
               ))}
             </div>
-            {plugin.description && (
+            {showHints && plugin.description && (
               <p className="text-xs muted" style={{ margin: '3px 0 0' }}>
                 {plugin.description}
               </p>
@@ -93,6 +96,7 @@ function PluginConfigCard({
                 schema={plugin.config_schema}
                 values={draft.config}
                 defaults={profileDefaults.config}
+                showHints={showHints}
                 onChange={(key, val) =>
                   onChange({
                     ...draft,
@@ -125,6 +129,7 @@ function PluginConfigCard({
                         ...profileDefaults.envelope,
                       }}
                       excludeKeys={PLUGIN_ENVELOPE_EXCLUDED_KEYS}
+                      showHints={showHints}
                       onChange={(key, val) =>
                         onChange({
                           ...draft,
@@ -144,7 +149,12 @@ function PluginConfigCard({
 }
 
 /** Dynamic list of server-discovered lifecycle plugins and their schema-driven configs. */
-export function PluginsOptionsTab({ fields, meta, onPatch }: PluginsOptionsTabProps) {
+export function PluginsOptionsTab({
+  fields,
+  meta,
+  showHints,
+  onPatch,
+}: PluginsOptionsTabProps) {
   const selectedProfile =
     meta.profiles.find((p) => p.name === fields.pipelineProfile) ?? null;
 
@@ -184,14 +194,11 @@ export function PluginsOptionsTab({ fields, meta, onPatch }: PluginsOptionsTabPr
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="row-between">
-        <div className="row" style={{ gap: 8 }}>
-          <span className="text-xs muted">
-            {selectedProfile
-              ? `Pre-populated from profile "${selectedProfile.label}"`
-              : 'Server default profile'}
-          </span>
-          {fields.customizePipeline && <span className="badge badge-info">customized</span>}
-        </div>
+        <span className="text-xs muted">
+          {selectedProfile
+            ? `Pre-populated from profile "${selectedProfile.label}"`
+            : 'Server default profile'}
+        </span>
         {fields.customizePipeline && (
           <button
             type="button"
@@ -223,6 +230,7 @@ export function PluginsOptionsTab({ fields, meta, onPatch }: PluginsOptionsTabPr
               config: profileEntry?.config,
             }}
             envelopeSchema={meta.schema}
+            showHints={showHints}
             onChange={(nextDraft) =>
               onPatch({
                 customizePipeline: true,

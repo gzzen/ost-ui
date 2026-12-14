@@ -22,10 +22,12 @@ export interface SchemaFieldsProps {
   schema: JsonSchemaObject | null | undefined;
   /** Current draft values keyed by property name. */
   values: Record<string, unknown>;
-  /** Optional inherited default values (e.g. from a selected profile) shown as placeholders. */
+  /** Optional inherited default values (e.g. from a selected profile) shown inside controls. */
   defaults?: Record<string, unknown>;
   /** Property names handled externally by the parent component (e.g. `name`, `enabled`, `config`). */
   excludeKeys?: ReadonlySet<string>;
+  /** When false, hides gray range hints and inline descriptions (hover tooltips remain). Defaults to true. */
+  showHints?: boolean;
   /** Called whenever a single property value changes (`undefined` clears an override). */
   onChange: (key: string, nextValue: unknown) => void;
 }
@@ -36,17 +38,19 @@ function SchemaPropertyField({
   rawProp,
   value,
   inheritedDefault,
+  showHints,
   onChange,
 }: {
   propKey: string;
   rawProp: JsonSchemaProperty;
   value: unknown;
   inheritedDefault: unknown;
+  showHints: boolean;
   onChange: (nextValue: unknown) => void;
 }) {
   const { schema: prop } = unwrapSchemaProperty(rawProp);
   const label = formatPropertyLabel(propKey, prop);
-  const hint = formatPropertyHint(prop, inheritedDefault);
+  const rangeHint = formatPropertyHint(prop);
   const effectiveDefault = inheritedDefault !== undefined ? inheritedDefault : prop.default;
 
   // 1. Boolean -> checkbox toggle
@@ -64,7 +68,9 @@ function SchemaPropertyField({
             {label}
           </span>
         </label>
-        {prop.description && <span className="field-hint">{prop.description}</span>}
+        {showHints && prop.description && (
+          <span className="field-hint">{prop.description}</span>
+        )}
       </div>
     );
   }
@@ -87,8 +93,8 @@ function SchemaPropertyField({
       <div className="field" style={{ gridColumn: '1 / -1' }}>
         <span className="field-label">
           <span>{label}</span>
-          {selected.length === 0 && fallbackList.length > 0 && (
-            <span className="field-hint">inherited default</span>
+          {showHints && selected.length === 0 && fallbackList.length > 0 && (
+            <span className="field-hint">inherited</span>
           )}
         </span>
         <div className="pill-group">
@@ -103,54 +109,55 @@ function SchemaPropertyField({
             </button>
           ))}
         </div>
-        {prop.description && <span className="field-hint">{prop.description}</span>}
+        {showHints && prop.description && (
+          <span className="field-hint">{prop.description}</span>
+        )}
       </div>
     );
   }
 
-  // 3. Enum -> select dropdown
+  // 3. Enum -> select dropdown displaying the active or effective default value cleanly
   if (Array.isArray(prop.enum) && prop.enum.length > 0) {
-    const strVal = value != null ? String(value) : '';
-    const defaultLabel =
-      effectiveDefault != null ? `default (${String(effectiveDefault)})` : 'default';
+    const enumStrings = prop.enum.map(String);
+    const defaultStr = effectiveDefault != null ? String(effectiveDefault) : '';
+    const hasValidDefault = defaultStr !== '' && enumStrings.includes(defaultStr);
+    const strVal = value != null ? String(value) : hasValidDefault ? defaultStr : '';
 
     return (
       <label className="field" title={prop.description}>
         <span className="field-label">
           <span>{label}</span>
-          {hint && <span className="field-hint">{hint}</span>}
+          {showHints && rangeHint && <span className="field-hint">{rangeHint}</span>}
         </span>
         <select
           className="select select-sm"
           value={strVal}
           onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
         >
-          <option value="">{defaultLabel}</option>
-          {prop.enum.map((opt) => {
-            const s = String(opt);
-            return (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            );
-          })}
+          {!hasValidDefault && <option value="">—</option>}
+          {enumStrings.map((opt) => (
+            <option key={opt} value={opt}>
+              {opt}
+            </option>
+          ))}
         </select>
-        {prop.description && <span className="field-hint">{prop.description}</span>}
+        {showHints && prop.description && (
+          <span className="field-hint">{prop.description}</span>
+        )}
       </label>
     );
   }
 
-  // 4. Integer / Number -> bounded numeric input
+  // 4. Integer / Number -> bounded numeric input with raw default number as placeholder
   if (prop.type === 'integer' || prop.type === 'number') {
     const strVal = value != null ? String(value) : '';
-    const placeholder =
-      effectiveDefault != null ? `default ${String(effectiveDefault)}` : 'optional';
+    const placeholder = effectiveDefault != null ? String(effectiveDefault) : '';
 
     return (
       <label className="field" title={prop.description}>
         <span className="field-label">
           <span>{label}</span>
-          {hint && <span className="field-hint">{hint}</span>}
+          {showHints && rangeHint && <span className="field-hint">{rangeHint}</span>}
         </span>
         <input
           type="number"
@@ -162,7 +169,9 @@ function SchemaPropertyField({
           value={strVal}
           onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
         />
-        {prop.description && <span className="field-hint">{prop.description}</span>}
+        {showHints && prop.description && (
+          <span className="field-hint">{prop.description}</span>
+        )}
       </label>
     );
   }
@@ -179,7 +188,7 @@ function SchemaPropertyField({
       <label className="field" style={{ gridColumn: '1 / -1' }} title={prop.description}>
         <span className="field-label">
           <span>{label}</span>
-          <span className="field-hint">JSON object</span>
+          {showHints && <span className="field-hint">JSON object</span>}
         </span>
         <textarea
           className="textarea mono text-xs"
@@ -188,25 +197,27 @@ function SchemaPropertyField({
           value={strVal}
           onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
         />
-        {prop.description && <span className="field-hint">{prop.description}</span>}
+        {showHints && prop.description && (
+          <span className="field-hint">{prop.description}</span>
+        )}
       </label>
     );
   }
 
-  // 6. String or comma-separated free array -> text input
+  // 6. String or comma-separated free array -> text input with raw default value
   const strVal = value != null ? String(value) : '';
   const placeholder =
     prop.type === 'array'
-      ? 'comma-separated values'
+      ? 'comma-separated'
       : effectiveDefault != null
-        ? `default ${String(effectiveDefault)}`
-        : 'optional';
+        ? String(effectiveDefault)
+        : '';
 
   return (
     <label className="field" title={prop.description}>
       <span className="field-label">
         <span>{label}</span>
-        {hint && <span className="field-hint">{hint}</span>}
+        {showHints && rangeHint && <span className="field-hint">{rangeHint}</span>}
       </span>
       <input
         type="text"
@@ -215,7 +226,9 @@ function SchemaPropertyField({
         value={strVal}
         onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
       />
-      {prop.description && <span className="field-hint">{prop.description}</span>}
+      {showHints && prop.description && (
+        <span className="field-hint">{prop.description}</span>
+      )}
     </label>
   );
 }
@@ -226,6 +239,7 @@ export function SchemaFields({
   values,
   defaults,
   excludeKeys,
+  showHints = true,
   onChange,
 }: SchemaFieldsProps) {
   if (!schema?.properties) return null;
@@ -244,6 +258,7 @@ export function SchemaFields({
           rawProp={rawProp}
           value={values[key]}
           inheritedDefault={defaults?.[key]}
+          showHints={showHints}
           onChange={(nextVal) => onChange(key, nextVal)}
         />
       ))}

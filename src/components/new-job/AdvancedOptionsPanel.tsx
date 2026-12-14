@@ -5,6 +5,10 @@
  * - `General`: short title, max iterations, investigation mode, context, hypotheses
  * - `Pipeline`: dynamic profile selector + schema-driven pipeline settings
  * - `Plugins`: dynamic server-discovered plugin cards and config schemas
+ *
+ * Provides a shared `Hints` toggle switch for the Pipeline and Plugins tabs
+ * so gray range constraints and schema/profile/plugin descriptions can be hidden
+ * or restored cleanly.
  */
 import { useState } from 'react';
 import type { PipelineMetadataState } from '../../hooks/usePipelineMetadata';
@@ -29,6 +33,7 @@ export function AdvancedOptionsPanel({
   onPatch,
 }: AdvancedOptionsPanelProps) {
   const [activeTab, setActiveTab] = useState<AdvancedTabId>('general');
+  const [showHints, setShowHints] = useState(true);
 
   const enabledPluginsCount = pipelineMeta.plugins.filter(
     (p) => fields.pluginDrafts[p.name]?.enabled,
@@ -60,9 +65,6 @@ export function AdvancedOptionsPanel({
           onClick={() => setActiveTab('pipeline')}
         >
           Pipeline
-          {fields.pipelineProfile && (
-            <span className="tab-count">{fields.pipelineProfile}</span>
-          )}
         </button>
 
         <button
@@ -79,6 +81,23 @@ export function AdvancedOptionsPanel({
             </span>
           )}
         </button>
+
+        {(activeTab === 'pipeline' || activeTab === 'plugins') && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showHints}
+            className="switch-btn"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => setShowHints((v) => !v)}
+            title="Show or hide range hints and help text"
+          >
+            <span>Hints</span>
+            <span className={`switch-track ${showHints ? 'on' : ''}`}>
+              <span className="switch-thumb" />
+            </span>
+          </button>
+        )}
       </div>
 
       <div className="card-pad">
@@ -93,6 +112,7 @@ export function AdvancedOptionsPanel({
           <PipelineOptionsTab
             fields={fields}
             meta={pipelineMeta}
+            showHints={showHints}
             onPatch={onPatch}
           />
         )}
@@ -100,6 +120,7 @@ export function AdvancedOptionsPanel({
           <PluginsOptionsTab
             fields={fields}
             meta={pipelineMeta}
+            showHints={showHints}
             onPatch={onPatch}
           />
         )}

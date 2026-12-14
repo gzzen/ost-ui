@@ -14,11 +14,17 @@ import { seedPipelineDrafts, type AdvancedJobFields } from './jobForm';
 export interface PipelineOptionsTabProps {
   fields: AdvancedJobFields;
   meta: PipelineMetadataState;
+  showHints: boolean;
   onPatch: (patch: Partial<AdvancedJobFields>) => void;
 }
 
 /** Dynamic Pipeline Profile picker and schema-driven `pipeline_config.pipeline` settings. */
-export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTabProps) {
+export function PipelineOptionsTab({
+  fields,
+  meta,
+  showHints,
+  onPatch,
+}: PipelineOptionsTabProps) {
   const selectedProfile =
     meta.profiles.find((p) => p.name === fields.pipelineProfile) ?? null;
 
@@ -70,7 +76,7 @@ export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTab
             </option>
           ))}
         </select>
-        {selectedProfile?.description && (
+        {showHints && selectedProfile?.description && (
           <span className="field-hint">{selectedProfile.description}</span>
         )}
       </label>
@@ -93,14 +99,9 @@ export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTab
       {meta.loaded && meta.schema && (
         <div className="stack" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
           <div className="row-between">
-            <div className="row" style={{ gap: 8 }}>
-              <span className="section-label" style={{ marginBottom: 0 }}>
-                Pipeline Settings
-              </span>
-              {fields.customizePipeline && (
-                <span className="badge badge-info">customized</span>
-              )}
-            </div>
+            <span className="section-label" style={{ marginBottom: 0 }}>
+              Pipeline Settings
+            </span>
             {fields.customizePipeline && (
               <button
                 type="button"
@@ -117,6 +118,7 @@ export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTab
             schema={meta.schema.pipeline_settings_schema}
             values={fields.pipelineSettingsDraft}
             defaults={selectedProfile?.config.pipeline as Record<string, unknown> | undefined}
+            showHints={showHints}
             onChange={(key, val) =>
               onPatch({
                 customizePipeline: true,

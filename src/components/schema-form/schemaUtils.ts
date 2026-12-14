@@ -45,36 +45,24 @@ export function formatPropertyLabel(key: string, prop: JsonSchemaProperty): stri
     .join(' ');
 }
 
-/** Builds a concise inline constraint hint (e.g. `0–5`, `> 0`, `default 900`) from schema bounds. */
-export function formatPropertyHint(
-  prop: JsonSchemaProperty,
-  inheritedDefault?: unknown,
-): string {
-  const parts: string[] = [];
-
+/** Builds a concise numeric constraint hint (e.g. `0–5`, `> 0`) from schema bounds. */
+export function formatPropertyHint(prop: JsonSchemaProperty): string {
   if (prop.minimum != null && prop.maximum != null) {
-    parts.push(`${prop.minimum}–${prop.maximum}`);
-  } else if (prop.minimum != null) {
-    parts.push(`>= ${prop.minimum}`);
-  } else if (prop.exclusiveMinimum != null) {
-    parts.push(`> ${prop.exclusiveMinimum}`);
-  } else if (prop.maximum != null) {
-    parts.push(`<= ${prop.maximum}`);
-  } else if (prop.exclusiveMaximum != null) {
-    parts.push(`< ${prop.exclusiveMaximum}`);
+    return `${prop.minimum}–${prop.maximum}`;
   }
-
-  const effectiveDefault = inheritedDefault !== undefined ? inheritedDefault : prop.default;
-  if (
-    effectiveDefault !== undefined &&
-    effectiveDefault !== null &&
-    !Array.isArray(effectiveDefault) &&
-    typeof effectiveDefault !== 'object'
-  ) {
-    parts.push(`default ${String(effectiveDefault)}`);
+  if (prop.minimum != null) {
+    return `>= ${prop.minimum}`;
   }
-
-  return parts.join(' · ');
+  if (prop.exclusiveMinimum != null) {
+    return `> ${prop.exclusiveMinimum}`;
+  }
+  if (prop.maximum != null) {
+    return `<= ${prop.maximum}`;
+  }
+  if (prop.exclusiveMaximum != null) {
+    return `< ${prop.exclusiveMaximum}`;
+  }
+  return '';
 }
 
 /** Converts an incoming API config object into UI draft values (numbers/objects stringified for inputs). */

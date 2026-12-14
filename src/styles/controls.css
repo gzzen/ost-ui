@@ -198,6 +198,54 @@
   accent-color: var(--ink);
 }
 
+/* Compact inline toggle switch */
+.switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.switch-btn:hover {
+  color: var(--ink);
+}
+
+.switch-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 140ms ease;
+  flex-shrink: 0;
+}
+
+.switch-track.on {
+  background: var(--ink);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 140ms ease;
+}
+
+.switch-track.on .switch-thumb {
+  transform: translateX(12px);
+}
+
 /* --- Alerts & Banners --- */
 .banner {
   padding: 10px 14px;
