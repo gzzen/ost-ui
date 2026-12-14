@@ -19,6 +19,8 @@ export interface TopbarNavItem {
 export interface TopbarProps {
   /** Primary navigation items shown once the user is authenticated. */
   navItems: readonly TopbarNavItem[];
+  /** Highlights the brand button when its target route (New Job composer) is active. */
+  brandActive?: boolean;
   /** Invoked when the user clicks the OpenScientist brand mark. */
   onBrandClick: () => void;
 }
@@ -34,7 +36,7 @@ function formatTargetLabel(baseUrl: string): string {
 }
 
 /** Sticky top navigation bar displaying brand, primary nav, health chip, and disconnect control. */
-export function Topbar({ navItems, onBrandClick }: TopbarProps) {
+export function Topbar({ navItems, brandActive = false, onBrandClick }: TopbarProps) {
   const { apiKey, baseUrl, health, checkHealth, clearApiKey } = useApp();
   const targetLabel = formatTargetLabel(baseUrl);
 
@@ -42,7 +44,13 @@ export function Topbar({ navItems, onBrandClick }: TopbarProps) {
     <header className="topbar">
       <div className="topbar-inner">
         <div className="topbar-left">
-          <button type="button" className="brand" onClick={onBrandClick}>
+          <button
+            type="button"
+            className={`brand ${brandActive && apiKey ? 'active' : ''}`}
+            onClick={onBrandClick}
+            aria-current={brandActive && apiKey ? 'page' : undefined}
+            title="New investigation"
+          >
             <span className="brand-mark">OS</span>
             <span>OpenScientist</span>
           </button>

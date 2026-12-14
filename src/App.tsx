@@ -59,12 +59,6 @@ function AppShell() {
 
   const navItems: TopbarNavItem[] = [
     {
-      id: 'new-job',
-      label: '+ New Jobs',
-      active: route.page === 'new-job',
-      onSelect: () => go({ page: 'new-job' }),
-    },
-    {
       id: 'jobs',
       label: 'Jobs',
       active: route.page === 'jobs' || route.page === 'job',
@@ -74,7 +68,11 @@ function AppShell() {
 
   return (
     <div className="app-shell">
-      <Topbar navItems={navItems} onBrandClick={() => go({ page: 'new-job' })} />
+      <Topbar
+        navItems={navItems}
+        brandActive={route.page === 'new-job'}
+        onBrandClick={() => go({ page: 'new-job' })}
+      />
 
       <main className="main-container">
         {!apiKey ? (
