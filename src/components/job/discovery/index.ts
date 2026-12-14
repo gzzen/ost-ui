@@ -1,12 +1,13 @@
 /**
  * Public exports for the Discovery Dashboard Container (M3.2).
  */
+export { DiscoveryPanel, type DiscoveryPanelProps } from './DiscoveryPanel';
 export {
-  DiscoveryPanel,
-  type DiscoveryPanelProps,
+  DISCOVERY_SECTIONS,
+  type DiscoverySectionMeta,
   type DiscoverySectionRenderContext,
   type DiscoverySectionSlot,
-} from './DiscoveryPanel';
+} from './discoverySections';
 export {
   DiscoveryStreamBar,
   type DiscoveryStreamBarProps,

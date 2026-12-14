@@ -2,22 +2,13 @@
  * "Plugins" tab inside the Advanced job options panel.
  *
  * Iterates dynamically over all plugins returned by `GET /pipeline/plugins` and
- * renders each plugin's `config_schema` and optional `plugin_entry_schema`
- * envelope controls via `<SchemaFields />` without hardcoding any plugin names.
+ * renders a `<PluginConfigCard />` for each without hardcoding any plugin names.
  */
-import { useState } from 'react';
-import { ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
-import type {
-  PipelinePluginDescriptor,
-  PipelineProfileInfo,
-} from '../../api/types/pipeline';
+import { RotateCcw } from 'lucide-react';
+import type { PipelineProfileInfo } from '../../api/types/pipeline';
 import type { PipelineMetadataState } from '../../hooks/usePipelineMetadata';
-import { SchemaFields } from '../schema-form';
-import {
-  PLUGIN_ENVELOPE_EXCLUDED_KEYS,
-  type AdvancedJobFields,
-  type PluginDraft,
-} from './jobForm';
+import type { AdvancedJobFields } from './jobForm';
+import { PluginConfigCard } from './PluginConfigCard';
 
 export interface PluginsOptionsTabProps {
   fields: AdvancedJobFields;
@@ -25,125 +16,6 @@ export interface PluginsOptionsTabProps {
   selectedProfile: PipelineProfileInfo | null;
   onResetToProfile: () => void;
   onPatch: (patch: Partial<AdvancedJobFields>) => void;
-}
-
-/** Single dynamically discovered plugin card driven by `config_schema` and `plugin_entry_schema`. */
-function PluginConfigCard({
-  plugin,
-  draft,
-  profileDefaults,
-  envelopeSchema,
-  onChange,
-}: {
-  plugin: PipelinePluginDescriptor;
-  draft: PluginDraft;
-  profileDefaults: {
-    envelope?: Record<string, unknown>;
-    config?: Record<string, unknown>;
-  };
-  envelopeSchema: PipelineMetadataState['schema'];
-  onChange: (next: PluginDraft) => void;
-}) {
-  const [showEnvelope, setShowEnvelope] = useState(false);
-
-  const hasConfigFields = Boolean(
-    plugin.config_schema?.properties && Object.keys(plugin.config_schema.properties).length > 0,
-  );
-
-  const envelopeProps = envelopeSchema?.plugin_entry_schema?.properties ?? {};
-  const hasEnvelopeFields = Object.keys(envelopeProps).some(
-    (k) => !PLUGIN_ENVELOPE_EXCLUDED_KEYS.has(k),
-  );
-
-  return (
-    <div
-      className="card"
-      style={{
-        padding: '12px 14px',
-        background: draft.enabled ? 'var(--surface)' : 'var(--bg)',
-      }}
-    >
-      <div className="stack" style={{ gap: 10 }}>
-        <label className="checkbox-row" style={{ alignItems: 'flex-start' }} title={plugin.description}>
-          <input
-            type="checkbox"
-            style={{ marginTop: 3 }}
-            checked={draft.enabled}
-            onChange={(e) => onChange({ ...draft, enabled: e.target.checked })}
-          />
-          <div>
-            <div className="row" style={{ gap: 6 }}>
-              <span style={{ fontWeight: 600, fontSize: 13 }}>{plugin.display_name}</span>
-              <span className="mono text-xs subtle">{plugin.name}</span>
-              {plugin.hooks.map((h) => (
-                <span key={h} className="badge badge-neutral">
-                  {h}
-                </span>
-              ))}
-            </div>
-            {plugin.description && (
-              <p className="text-xs muted field-hint" style={{ margin: '3px 0 0' }}>
-                {plugin.description}
-              </p>
-            )}
-          </div>
-        </label>
-
-        {draft.enabled && (
-          <div className="stack" style={{ gap: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-            {hasConfigFields ? (
-              <SchemaFields
-                schema={plugin.config_schema}
-                values={draft.config}
-                defaults={profileDefaults.config}
-                onChange={(key, val) =>
-                  onChange({
-                    ...draft,
-                    config: { ...draft.config, [key]: val },
-                  })
-                }
-              />
-            ) : (
-              <span className="text-xs subtle">No configurable parameters for this plugin.</span>
-            )}
-
-            {hasEnvelopeFields && (
-              <div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  style={{ paddingLeft: 0 }}
-                  onClick={() => setShowEnvelope((v) => !v)}
-                >
-                  {showEnvelope ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                  Execution options
-                </button>
-                {showEnvelope && (
-                  <div style={{ marginTop: 8 }}>
-                    <SchemaFields
-                      schema={envelopeSchema?.plugin_entry_schema}
-                      values={draft.envelope}
-                      defaults={{
-                        hooks: plugin.hooks,
-                        ...profileDefaults.envelope,
-                      }}
-                      excludeKeys={PLUGIN_ENVELOPE_EXCLUDED_KEYS}
-                      onChange={(key, val) =>
-                        onChange({
-                          ...draft,
-                          envelope: { ...draft.envelope, [key]: val },
-                        })
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 /** Dynamic list of server-discovered lifecycle plugins and their schema-driven configs. */

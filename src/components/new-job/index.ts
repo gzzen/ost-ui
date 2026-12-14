@@ -10,6 +10,7 @@ export {
 } from './AdvancedOptionsPanel';
 export { GeneralOptionsTab, type GeneralOptionsTabProps } from './GeneralOptionsTab';
 export { PipelineOptionsTab, type PipelineOptionsTabProps } from './PipelineOptionsTab';
+export { PluginConfigCard, type PluginConfigCardProps } from './PluginConfigCard';
 export { PluginsOptionsTab, type PluginsOptionsTabProps } from './PluginsOptionsTab';
 export {
   buildCreateJobPayload,

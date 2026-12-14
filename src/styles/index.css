@@ -1,17 +1,18 @@
 /**
  * Core CSS Design Profile entry point (F0.3).
  *
- * Imports stylesheets in deterministic cascade order (tokens -> base -> shell
- * -> controls -> surfaces -> prose). Vite resolves and bundles these `@import`s
- * into a single CSS asset at build time with zero runtime overhead.
+ * Imports stylesheets in deterministic cascade order:
+ * tokens -> base -> shell -> buttons -> forms -> navigation -> surfaces -> prose.
+ * Vite resolves and bundles these `@import`s into a single CSS asset at build time.
  *
- * Feature-specific stylesheets (e.g. diff viewer, discovery stat-strip,
- * visualizations grid, co-investigation thread) should be imported by their
- * respective Level 2–4 modules only when opted into the app.
+ * Feature-specific stylesheets (e.g. discovery, new-job) are imported directly
+ * by their respective feature modules only when opted into the app.
  */
 @import './tokens.css';
 @import './base.css';
 @import './shell.css';
-@import './controls.css';
+@import './buttons.css';
+@import './forms.css';
+@import './navigation.css';
 @import './surfaces.css';
 @import './prose.css';

@@ -1,26 +1,26 @@
 /**
  * Shared state and real-time orchestration hook for a single job workspace (M2.3).
  *
- * Coordinates `GET /jobs/{id}`, `/stages`, `/knowledge`, the live SSE event
- * stream (`useJobEventStream`), fallback 4s status polling when SSE is not
- * streaming, and owner actions (cancel, visibility toggle, report/ZIP download).
+ * Composes `useJobSnapshots` (REST loading), `useJobEventStream` (live SSE),
+ * `useJobStatusPolling` (4s fallback when SSE is inactive), and `useJobActions`
+ * (cancel, visibility, report/ZIP downloads) into a single workspace contract.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { JobDetailResponse } from '../api/types/jobs';
+import { useCallback, useMemo } from 'react';
+import type { JobDetailResponse, JobStatusResponse } from '../api/types/jobs';
 import type { JobKnowledgeResponse, KnowledgeUpdatedEvent } from '../api/types/knowledge';
 import type {
   JobFeedbackResponse,
   JobStagesResponse,
   StageResult,
 } from '../api/types/pipeline';
-import { useApp } from '../context/AppContext';
 import { useJobActions, type JobActionKind } from './useJobActions';
 import { useJobEventStream, type JobEventStream } from './useJobEventStream';
+import { useJobSnapshots } from './useJobSnapshots';
+import { useJobStatusPolling } from './useJobStatusPolling';
 import {
   parseAwaitingFeedbackEvent,
   type ParsedAwaitingFeedback,
 } from '../utils/jobEvents';
-import { isActiveStatus } from '../utils/status';
 
 export type { JobActionKind };
 
@@ -69,117 +69,27 @@ export interface JobWorkspaceState {
 
 /** Loads, streams, and manages mutations for a single OpenScientist job workspace. */
 export function useJobWorkspace(jobId: string): JobWorkspaceState {
-  const { client } = useApp();
-  const [job, setJob] = useState<JobDetailResponse | null>(null);
-  const [stages, setStages] = useState<JobStagesResponse | null>(null);
-  const [knowledge, setKnowledge] = useState<JobKnowledgeResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [stagesError, setStagesError] = useState<string | null>(null);
-  const [knowledgeLoading, setKnowledgeLoading] = useState(true);
-  const [knowledgeError, setKnowledgeError] = useState<string | null>(null);
-  const [actionsSignal, setActionsSignal] = useState(0);
-
-  // Coalesce bursty SSE `knowledge_updated` deltas so at most one knowledge fetch is in flight.
-  const knowledgeInFlightRef = useRef(false);
-  const knowledgeQueuedRef = useRef(false);
-  // Tracks the active jobId (null when unmounted) so stale responses never overwrite newer job state.
-  const activeJobIdRef = useRef<string | null>(jobId);
-  // Mirrors `job` so SSE/poll callbacks can detect transitions without running side effects inside setState.
-  const jobRef = useRef<JobDetailResponse | null>(null);
-  jobRef.current = job;
-
-  const loadJob = useCallback(async () => {
-    const targetId = jobId;
-    setError(null);
-    try {
-      const detail = await client.getJob(targetId);
-      if (activeJobIdRef.current !== targetId) return;
-      setJob(detail);
-    } catch (err) {
-      if (activeJobIdRef.current !== targetId) return;
-      setError(err instanceof Error ? err.message : 'Failed to load job');
-    } finally {
-      if (activeJobIdRef.current === targetId) {
-        setLoading(false);
-      }
-    }
-  }, [client, jobId]);
-
-  const loadStages = useCallback(async () => {
-    const targetId = jobId;
-    setStagesError(null);
-    try {
-      const res = await client.getJobStages(targetId);
-      if (activeJobIdRef.current !== targetId) return;
-      setStages(res);
-    } catch (err) {
-      if (activeJobIdRef.current !== targetId) return;
-      setStagesError(err instanceof Error ? err.message : 'Could not load stage metadata');
-    }
-  }, [client, jobId]);
-
-  const loadKnowledge = useCallback(async () => {
-    const targetId = jobId;
-    if (knowledgeInFlightRef.current) {
-      knowledgeQueuedRef.current = true;
-      return;
-    }
-    knowledgeInFlightRef.current = true;
-    setKnowledgeError(null);
-    try {
-      const res = await client.getJobKnowledge(targetId);
-      if (activeJobIdRef.current !== targetId) return;
-      setKnowledge(res);
-    } catch (err) {
-      if (activeJobIdRef.current !== targetId) return;
-      setKnowledgeError(err instanceof Error ? err.message : 'Could not load knowledge state');
-    } finally {
-      if (activeJobIdRef.current === targetId) {
-        setKnowledgeLoading(false);
-        knowledgeInFlightRef.current = false;
-        if (knowledgeQueuedRef.current) {
-          knowledgeQueuedRef.current = false;
-          void loadKnowledge();
-        }
-      }
-    }
-  }, [client, jobId]);
-
-  const refreshAll = useCallback(async () => {
-    setActionsSignal((n) => n + 1);
-    await Promise.all([loadJob(), loadStages(), loadKnowledge()]);
-  }, [loadJob, loadStages, loadKnowledge]);
-
-  const refreshKnowledge = useCallback(() => {
-    void loadKnowledge();
-    setActionsSignal((n) => n + 1);
-  }, [loadKnowledge]);
-
-  // Reset workspace state and load initial snapshots whenever `jobId` (or client) changes.
-  useEffect(() => {
-    activeJobIdRef.current = jobId;
-    setLoading(true);
-    setKnowledgeLoading(true);
-    setJob(null);
-    setStages(null);
-    setKnowledge(null);
-    setError(null);
-    setStagesError(null);
-    setKnowledgeError(null);
-    knowledgeInFlightRef.current = false;
-    knowledgeQueuedRef.current = false;
-    void refreshAll();
-    return () => {
-      activeJobIdRef.current = null;
-    };
-  }, [jobId, refreshAll]);
+  const snapshots = useJobSnapshots(jobId);
+  const {
+    job,
+    setJob,
+    stages,
+    knowledge,
+    setKnowledge,
+    activeJobIdRef,
+    jobRef,
+    loadJob,
+    loadStages,
+    loadKnowledge,
+    refreshAll,
+    bumpActionsSignal,
+    setError,
+  } = snapshots;
 
   const handleKnowledgeUpdated = useCallback(
     (update: KnowledgeUpdatedEvent) => {
       const prevStatus = jobRef.current?.status;
 
-      // Patch live job status/iteration purely without firing side effects inside setState.
       setJob((prev) =>
         prev
           ? {
@@ -212,10 +122,10 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
         void loadKnowledge();
       }
       if (update.changed.includes('actions')) {
-        setActionsSignal((n) => n + 1);
+        bumpActionsSignal();
       }
     },
-    [loadJob, loadStages, loadKnowledge],
+    [jobRef, setJob, setKnowledge, loadJob, loadStages, loadKnowledge, bumpActionsSignal],
   );
 
   const handleMilestone = useCallback(() => {
@@ -229,66 +139,47 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
     onKnowledgeUpdated: handleKnowledgeUpdated,
   });
 
-  // Fallback lightweight status poll while job is active and SSE is paused, errored, or connecting.
-  useEffect(() => {
-    if (!job || !isActiveStatus(job.status) || eventStream.streamState === 'streaming') return;
-    const targetId = jobId;
-    const timer = window.setInterval(async () => {
-      try {
-        const s = await client.getJobStatus(targetId);
-        if (activeJobIdRef.current !== targetId) return;
+  const handleStatusPatch = useCallback(
+    (s: JobStatusResponse) => {
+      setJob((cur) =>
+        cur
+          ? {
+              ...cur,
+              status: s.status,
+              current_iteration: s.current_iteration,
+              max_iterations: s.max_iterations,
+              error_message: s.error_message,
+              queue_reason: s.queue_reason,
+              stop_note: s.stop_note,
+            }
+          : cur,
+      );
+    },
+    [setJob],
+  );
 
-        const prev = jobRef.current;
-        const transitioned = Boolean(
-          prev && (prev.status !== s.status || prev.current_iteration !== s.current_iteration),
-        );
+  const handlePollTransition = useCallback(() => {
+    void refreshAll();
+  }, [refreshAll]);
 
-        setJob((cur) =>
-          cur
-            ? {
-                ...cur,
-                status: s.status,
-                current_iteration: s.current_iteration,
-                max_iterations: s.max_iterations,
-                error_message: s.error_message,
-                queue_reason: s.queue_reason,
-                stop_note: s.stop_note,
-              }
-            : cur,
-        );
-
-        if (transitioned) {
-          void loadJob();
-          void loadStages();
-          void loadKnowledge();
-          setActionsSignal((n) => n + 1);
-        }
-      } catch {
-        // Ignore transient polling failures; next tick or SSE reconnect will recover.
-      }
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [
-    client,
-    job?.status,
+  useJobStatusPolling({
     jobId,
-    eventStream.streamState,
-    loadJob,
-    loadStages,
-    loadKnowledge,
-  ]);
+    jobStatus: job?.status ?? null,
+    streamState: eventStream.streamState,
+    activeJobIdRef,
+    jobRef,
+    onStatusPatch: handleStatusPatch,
+    onTransition: handlePollTransition,
+  });
 
-  const handleVisibilityUpdated = useCallback((isPublic: boolean) => {
-    setJob((prev) => (prev ? { ...prev, is_public: isPublic } : prev));
-  }, []);
+  const handleVisibilityUpdated = useCallback(
+    (isPublic: boolean) => {
+      setJob((prev) => (prev ? { ...prev, is_public: isPublic } : prev));
+    },
+    [setJob],
+  );
 
-  const {
-    actionBusy,
-    handleCancel,
-    handleToggleVisibility,
-    handleDownloadReport,
-    handleDownloadZip,
-  } = useJobActions({
+  const actions = useJobActions({
     jobId,
     job,
     onError: setError,
@@ -309,7 +200,7 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
       );
       void refreshAll();
     },
-    [refreshAll],
+    [setJob, refreshAll],
   );
 
   const iterSummaryStages = useMemo(
@@ -340,31 +231,29 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
   const liveAgentStatus =
     eventStream.lastKnowledgeUpdate?.agent_status ?? knowledge?.agent_status ?? null;
 
-  const clearError = useCallback(() => setError(null), []);
-
   return {
     job,
     stages,
     knowledge,
-    loading,
-    error,
-    clearError,
-    stagesError,
-    knowledgeLoading,
-    knowledgeError,
-    actionBusy,
-    actionsSignal,
+    loading: snapshots.loading,
+    error: snapshots.error,
+    clearError: snapshots.clearError,
+    stagesError: snapshots.stagesError,
+    knowledgeLoading: snapshots.knowledgeLoading,
+    knowledgeError: snapshots.knowledgeError,
+    actionBusy: actions.actionBusy,
+    actionsSignal: snapshots.actionsSignal,
     eventStream,
     iterSummaryStages,
     reviewStagesCount,
     latestAwaitingEvent,
     liveAgentStatus,
     refreshAll,
-    refreshKnowledge,
-    handleCancel,
-    handleToggleVisibility,
-    handleDownloadReport,
-    handleDownloadZip,
+    refreshKnowledge: snapshots.refreshKnowledge,
+    handleCancel: actions.handleCancel,
+    handleToggleVisibility: actions.handleToggleVisibility,
+    handleDownloadReport: actions.handleDownloadReport,
+    handleDownloadZip: actions.handleDownloadZip,
     handleFeedbackSubmitted,
   };
 }
