@@ -13,10 +13,10 @@ export interface DiscoveryOverviewMetaProps {
 export function DiscoveryOverviewMeta({ jobId, knowledge }: DiscoveryOverviewMetaProps) {
   const rawFiles = knowledge?.data_summary?.files;
   const dataFiles = Array.isArray(rawFiles) ? rawFiles.map(String) : [];
-  const fileSizeMb =
-    typeof knowledge?.data_summary?.file_size_mb === 'number'
-      ? knowledge.data_summary.file_size_mb
-      : null;
+  // const fileSizeMb =
+  //   typeof knowledge?.data_summary?.file_size_mb === 'number'
+  //     ? knowledge.data_summary.file_size_mb
+  //     : null;
 
   if (!knowledge?.consensus_answer && dataFiles.length === 0) {
     return null;

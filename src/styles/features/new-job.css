@@ -1,0 +1,136 @@
+/**
+ * GPT-like New Job entry composer & file upload styles (M2.2 / New Jobs page).
+ *
+ * Opt-in stylesheet imported by `NewJobView.tsx` and `DataFilesField.tsx` so
+ * composer and `.dropzone` / `.file-chip` styles stay out of the core F0.3 CSS.
+ */
+.new-job-shell {
+  max-width: 740px;
+  margin: 36px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.new-job-hero {
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.new-job-hero-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.new-job-hero-subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.composer-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 2px 12px rgba(20, 20, 19, 0.04);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+  overflow: hidden;
+}
+
+.composer-card:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 4px 18px rgba(20, 20, 19, 0.07);
+}
+
+.composer-card.dragging {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+.composer-body {
+  padding: 16px 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.composer-textarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  resize: vertical;
+  min-height: 104px;
+}
+
+.composer-textarea:focus {
+  outline: none;
+}
+
+.composer-textarea::placeholder {
+  color: var(--ink-muted);
+}
+
+.composer-footer {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Data file dropzone & attached chips */
+.dropzone {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  background: var(--bg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.dropzone:hover,
+.dropzone.dragging {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+.file-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .new-job-shell {
+    margin-top: 16px;
+  }
+
+  .new-job-hero-title {
+    font-size: 20px;
+  }
+}
