@@ -6,7 +6,7 @@
  * discovers backend profiles, plugins, and JSON Schemas so newly registered
  * server plugins automatically render their configuration fields.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, ChevronDown, ChevronRight } from 'lucide-react';
 import '../../styles/features/new-job.css';
 import type { JobResponse } from '../../api/types/jobs';
@@ -103,12 +103,12 @@ export function NewJobView({ onCreated }: NewJobViewProps) {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     void submitJob();
   };
 
-  const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleTextareaKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !submitting) {
       e.preventDefault();
       void submitJob();
@@ -153,7 +153,7 @@ export function NewJobView({ onCreated }: NewJobViewProps) {
               {showAdvanced ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
             </button>
 
-            <div className="row" style={{ gap: 8 }}>
+            <div className="row gap-sm">
               <span className="text-xs subtle">⌘/Ctrl + Enter</span>
               <button
                 type="submit"

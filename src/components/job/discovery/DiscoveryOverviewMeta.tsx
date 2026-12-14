@@ -25,8 +25,8 @@ export function DiscoveryOverviewMeta({ jobId, knowledge }: DiscoveryOverviewMet
   return (
     <>
       {knowledge?.consensus_answer && (
-        <div className="card card-pad stack" style={{ gap: 6 }}>
-          <div className="section-label" style={{ marginBottom: 0 }}>
+        <div className="card card-pad stack gap-xs">
+          <div className="section-label mb-0">
             Consensus Answer
           </div>
           <MarkdownView content={knowledge.consensus_answer} jobId={jobId} />

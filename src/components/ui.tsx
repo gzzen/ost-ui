@@ -10,7 +10,7 @@
  *
  * Markdown rendering (`MarkdownView`) is intentionally kept separate for M1.3.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Check, Copy, X } from 'lucide-react';
 import type { JobStatus } from '../api/types/common';
 import type { StageVerdict } from '../api/types/pipeline';
@@ -48,7 +48,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
     };
   }, []);
 
-  const handleCopy = async (e: React.MouseEvent) => {
+  const handleCopy = async (e: MouseEvent) => {
     e.stopPropagation();
     try {
       await navigator.clipboard.writeText(text);

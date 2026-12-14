@@ -3,7 +3,7 @@
  *
  * Isolates its input state so typing a job ID does not re-render the jobs table.
  */
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 
 export interface JobJumpFormProps {
@@ -15,7 +15,7 @@ export interface JobJumpFormProps {
 export function JobJumpForm({ onJump }: JobJumpFormProps) {
   const [jumpId, setJumpId] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const cleaned = jumpId.trim();
     if (cleaned) {
@@ -24,7 +24,7 @@ export function JobJumpForm({ onJump }: JobJumpFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="row" style={{ gap: 6 }}>
+    <form onSubmit={handleSubmit} className="row gap-xs">
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
         <Search
           size={13}

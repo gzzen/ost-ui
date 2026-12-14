@@ -50,7 +50,7 @@ export function PluginConfigCard({
         background: draft.enabled ? 'var(--surface)' : 'var(--bg)',
       }}
     >
-      <div className="stack" style={{ gap: 10 }}>
+      <div className="stack gap-md">
         <label className="checkbox-row" style={{ alignItems: 'flex-start' }} title={plugin.description}>
           <input
             type="checkbox"
@@ -59,7 +59,7 @@ export function PluginConfigCard({
             onChange={(e) => onChange({ ...draft, enabled: e.target.checked })}
           />
           <div>
-            <div className="row" style={{ gap: 6 }}>
+            <div className="row gap-xs">
               <span style={{ fontWeight: 600, fontSize: 13 }}>{plugin.display_name}</span>
               <span className="mono text-xs subtle">{plugin.name}</span>
               {plugin.hooks.map((h) => (
@@ -77,7 +77,7 @@ export function PluginConfigCard({
         </label>
 
         {draft.enabled && (
-          <div className="stack" style={{ gap: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
+          <div className="stack gap-md divider-top" style={{ paddingTop: 8 }}>
             {hasConfigFields ? (
               <SchemaFields
                 schema={plugin.config_schema}

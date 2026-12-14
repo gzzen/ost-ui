@@ -59,13 +59,13 @@ export function JobTabHost({
           </span>
         </div>
 
-        <p className="text-sm muted" style={{ margin: 0 }}>
+        <p className="text-sm muted m-0">
           Job Workspace Shell (M2.3) is live and orchestrating job metadata, stages, knowledge,
           and SSE events. Level 3–4 panels (Co-Investigation, Discovery, Stages, Events, Artifacts)
           will mount in this tab host as they are added.
         </p>
 
-        <div className="kv-grid" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+        <div className="kv-grid divider-top">
           <div>
             <div className="kv-label">SSE Events</div>
             <div className="kv-value mono">{eventCount}</div>

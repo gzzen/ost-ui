@@ -32,7 +32,7 @@ export function JobSummaryCard({
     <div className="card card-pad stack">
       <div className="row-between" style={{ alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 240 }}>
-          <div className="row" style={{ gap: 8, marginBottom: 6 }}>
+          <div className="row gap-sm" style={{ marginBottom: 6 }}>
             <StatusBadge status={job.status} />
             {liveAgentStatus && isActiveStatus(job.status) && (
               <span className="badge badge-info">{liveAgentStatus}</span>
@@ -72,7 +72,7 @@ export function JobSummaryCard({
       {job.stop_note && <div className="banner">Stop note: {job.stop_note}</div>}
 
       {job.result_summary && (
-        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+        <div className="divider-top">
           <div className="section-label">Result Summary</div>
           <div className="text-sm" style={{ whiteSpace: 'pre-wrap' }}>
             {job.result_summary}
@@ -80,7 +80,7 @@ export function JobSummaryCard({
         </div>
       )}
 
-      <div className="kv-grid" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+      <div className="kv-grid divider-top">
         <div>
           <div className="kv-label">Mode</div>
           <div className="kv-value mono text-xs">{job.investigation_mode || 'autonomous'}</div>

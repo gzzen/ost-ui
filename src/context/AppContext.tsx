@@ -5,7 +5,15 @@
  * in `localStorage`, provides a memoized `OpenScientistClient`, and probes
  * `GET /api/v1/health` automatically whenever the client configuration changes.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { createApiClient, type OpenScientistClient } from '../api/client';
 import type { HealthResponse } from '../api/types/common';
 
@@ -37,7 +45,7 @@ const AppContext = createContext<AppContextValue | null>(null);
  * Root context provider managing credentials, backend endpoint, API client,
  * and live health status for the application shell and feature views.
  */
-export function AppProvider({ children }: { children: React.ReactNode }) {
+export function AppProvider({ children }: { children: ReactNode }) {
   const [apiKey, setApiKeyState] = useState<string>(() => {
     try {
       return localStorage.getItem(STORAGE_KEY_API) ?? '';

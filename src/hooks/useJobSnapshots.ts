@@ -6,7 +6,15 @@
  * - coalesced `loadKnowledge` refetches so bursty SSE deltas never pile up
  * - `jobRef` mirror so callers can compare status transitions outside `setState`
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from 'react';
 import type { JobDetailResponse } from '../api/types/jobs';
 import type { JobKnowledgeResponse } from '../api/types/knowledge';
 import type { JobStagesResponse } from '../api/types/pipeline';
@@ -15,10 +23,10 @@ import { useApp } from '../context/AppContext';
 /** Snapshot state, setters, refs, and loaders returned by `useJobSnapshots()`. */
 export interface JobSnapshotsState {
   job: JobDetailResponse | null;
-  setJob: React.Dispatch<React.SetStateAction<JobDetailResponse | null>>;
+  setJob: Dispatch<SetStateAction<JobDetailResponse | null>>;
   stages: JobStagesResponse | null;
   knowledge: JobKnowledgeResponse | null;
-  setKnowledge: React.Dispatch<React.SetStateAction<JobKnowledgeResponse | null>>;
+  setKnowledge: Dispatch<SetStateAction<JobKnowledgeResponse | null>>;
   loading: boolean;
   error: string | null;
   setError: (msg: string | null) => void;
@@ -28,8 +36,8 @@ export interface JobSnapshotsState {
   knowledgeError: string | null;
   actionsSignal: number;
   bumpActionsSignal: () => void;
-  activeJobIdRef: React.RefObject<string | null>;
-  jobRef: React.RefObject<JobDetailResponse | null>;
+  activeJobIdRef: RefObject<string | null>;
+  jobRef: RefObject<JobDetailResponse | null>;
   loadJob: () => Promise<void>;
   loadStages: () => Promise<void>;
   loadKnowledge: () => Promise<void>;

@@ -4,11 +4,22 @@
  * Verifies the user-supplied `name:secret` key against the target endpoint
  * before committing credentials to `AppContext` (`localStorage`).
  */
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { KeyRound, ArrowRight, ExternalLink } from 'lucide-react';
 import { createApiClient } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { ErrorBanner } from './ui';
+
+/** Derives the OpenScientist web origin from `apiUrl` for the Settings link. */
+function deriveSettingsOrigin(apiUrl: string): string {
+  const trimmed = apiUrl.trim();
+  if (!trimmed || trimmed.startsWith('/')) return 'http://localhost:8080';
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return 'http://localhost:8080';
+  }
+}
 
 /** Login card prompting for an OpenScientist Bearer API key and optional base URL override. */
 export function AuthGate() {
@@ -19,7 +30,9 @@ export function AuthGate() {
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleConnect = async (e: React.FormEvent) => {
+  const settingsOrigin = deriveSettingsOrigin(urlInput);
+
+  const handleConnect = async (e: FormEvent) => {
     e.preventDefault();
     const cleanedKey = keyInput.trim();
     const cleanedUrl = urlInput.trim() || '/api/v1';
@@ -49,14 +62,17 @@ export function AuthGate() {
     <div className="auth-gate">
       <div className="card card-pad stack">
         <div>
-          <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+          <div className="row gap-sm" style={{ marginBottom: 8 }}>
             <KeyRound size={16} />
-            <h1 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Connect to OpenScientist</h1>
+            <h1 className="m-0" style={{ fontSize: 17, fontWeight: 600 }}>
+              Connect to OpenScientist
+            </h1>
           </div>
-          <p className="muted text-sm" style={{ margin: 0 }}>
-            Generate in OpenScientist: {' '}
+          <p className="muted text-sm m-0">
+            Authenticate with a Bearer API key (<span className="mono">name:secret</span>). You can
+            generate one in OpenScientist under{' '}
             <a
-              href="http://localhost:8080"
+              href={settingsOrigin}
               target="_blank"
               rel="noreferrer"
               style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}
@@ -89,13 +105,16 @@ export function AuthGate() {
               style={{ paddingLeft: 0 }}
               onClick={() => setShowAdvanced((v) => !v)}
             >
-              {showAdvanced ? 'Hide' : 'Configure'} API endpoint
+              {showAdvanced ? 'Hide' : 'Configure'} API endpoint ({urlInput})
             </button>
             {showAdvanced && (
               <div style={{ marginTop: 8 }}>
                 <label className="field">
                   <span className="field-label">
                     API Base URL
+                    <span className="field-hint">
+                      Default /api/v1 proxies to http://localhost:8080/api/v1
+                    </span>
                   </span>
                   <input
                     type="text"
@@ -110,6 +129,7 @@ export function AuthGate() {
           </div>
 
           <div className="row-between" style={{ marginTop: 4 }}>
+            <span className="text-xs subtle">Stored locally in your browser only.</span>
             <button type="submit" className="btn btn-primary" disabled={testing}>
               {testing ? 'Verifying…' : 'Connect'}
               <ArrowRight size={14} />

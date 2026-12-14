@@ -4,7 +4,7 @@
  * Renders an `All Iterations` toggle alongside a compact numeric stepper
  * (`<` / input / `>`) so jobs with many iterations stay uncluttered.
  */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import '../../../styles/features/discovery.css';
 
@@ -68,7 +68,7 @@ export function DiscoveryToolbar({
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     // Allow digits only so users can type cleanly without native number-input spin buttons.
     const raw = e.target.value.replace(/[^\d]/g, '');
     setDraft(raw);
@@ -97,7 +97,7 @@ export function DiscoveryToolbar({
     onSelectIteration(clamped);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       commitDraft();
@@ -111,8 +111,8 @@ export function DiscoveryToolbar({
   };
 
   return (
-    <div className="toolbar" style={{ marginBottom: 0 }}>
-      <div className="row" role="group" aria-label="Filter by iteration" style={{ gap: 8 }}>
+    <div className="toolbar mb-0">
+      <div className="row gap-sm" role="group" aria-label="Filter by iteration">
         <button
           type="button"
           className={`pill ${selectedIteration === null ? 'active' : ''}`}

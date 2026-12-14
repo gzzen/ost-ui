@@ -18,7 +18,7 @@ export function DataFilesField({ files, onAddFiles, onRemoveFile }: DataFilesFie
   const [dragging, setDragging] = useState(false);
 
   return (
-    <div className="stack" style={{ gap: 8 }}>
+    <div className="stack gap-sm">
       <div
         className={`dropzone ${dragging ? 'dragging' : ''}`}
         role="button"

@@ -37,7 +37,7 @@ export function JobHeaderBar({
         <ArrowLeft size={14} /> Back to Jobs
       </button>
 
-      <div className="row" style={{ gap: 6 }}>
+      <div className="row gap-xs">
         <button
           type="button"
           className="btn btn-sm"

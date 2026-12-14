@@ -126,7 +126,7 @@ export function DiscoveryPanel({
       : (DISCOVERY_SECTIONS.find((m) => m.id === activeSection) ?? null);
 
   return (
-    <div className="stack" style={{ gap: 16 }}>
+    <div className="stack gap-lg">
       <DiscoveryStreamBar
         streamState={streamState}
         liveAgentStatus={liveAgentStatus}
@@ -173,9 +173,9 @@ export function DiscoveryPanel({
                 ? slot.overviewTitle(filtered)
                 : `${meta.label} (${count})`;
               return (
-                <section key={meta.id} className="stack" style={{ gap: 8 }}>
+                <section key={meta.id} className="stack gap-sm">
                   <div className="row-between">
-                    <div className="section-label" style={{ marginBottom: 0 }}>
+                    <div className="section-label mb-0">
                       {heading}
                     </div>
                     {count > 0 && (
@@ -196,7 +196,7 @@ export function DiscoveryPanel({
         </div>
       ) : (
         <div className="stack" style={{ gap: 12 }}>
-          <div className="row" style={{ gap: 8 }}>
+          <div className="row gap-sm">
             <button
               type="button"
               className="btn btn-ghost btn-sm"
@@ -205,7 +205,7 @@ export function DiscoveryPanel({
               <ArrowLeft size={13} />
               All
             </button>
-            <span className="section-label" style={{ marginBottom: 0 }}>
+            <span className="section-label mb-0">
               {focusedMeta?.label ?? activeSection} (
               {focusedMeta ? focusedMeta.getCount(filtered) : 0})
             </span>

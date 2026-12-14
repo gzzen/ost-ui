@@ -112,7 +112,7 @@ export function AdvancedOptionsPanel({
 
       <div className="card-pad stack" data-hints={isSchemaTab && !showHints ? 'off' : 'on'}>
         {isSchemaTab && pipelineMeta.error && (
-          <div className="row-between" style={{ gap: 8 }}>
+          <div className="row-between gap-sm">
             <div style={{ flex: 1 }}>
               <ErrorBanner message={`Pipeline discovery unavailable: ${pipelineMeta.error}`} />
             </div>

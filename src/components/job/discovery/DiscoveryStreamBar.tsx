@@ -38,9 +38,9 @@ export function DiscoveryStreamBar({
           : 'badge-neutral';
 
   return (
-    <div className="card card-pad stack" style={{ gap: 10, padding: '12px 16px' }}>
+    <div className="card card-pad stack gap-md" style={{ padding: '12px 16px' }}>
       <div className="row-between">
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row gap-sm">
           <span className={`badge ${badgeTone}`}>
             {streamState === 'streaming' && <span className="dot dot-ok dot-pulse" />}
             {streamState === 'streaming' ? 'live stream' : `stream: ${streamState}`}
@@ -62,7 +62,7 @@ export function DiscoveryStreamBar({
           )}
         </div>
 
-        <div className="row" style={{ gap: 6 }}>
+        <div className="row gap-xs">
           {isJobActive &&
             (streamState === 'streaming' || streamState === 'connecting' ? (
               <button type="button" className="btn btn-sm" onClick={onPauseStream}>
@@ -87,12 +87,8 @@ export function DiscoveryStreamBar({
 
       {lastKnowledgeUpdate && lastKnowledgeUpdate.changed.length > 0 && (
         <div
-          className="row text-xs"
-          style={{
-            gap: 6,
-            borderTop: '1px solid var(--border)',
-            paddingTop: 8,
-          }}
+          className="row text-xs gap-xs divider-top"
+          style={{ paddingTop: 8 }}
         >
           <Sparkles size={12} className="muted" />
           <span className="muted">

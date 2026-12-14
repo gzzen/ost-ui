@@ -5,7 +5,7 @@
  * SSE stream is connecting, paused, closed, or errored; triggers a full snapshot
  * refresh whenever status or iteration advances.
  */
-import { useEffect } from 'react';
+import { useEffect, type RefObject } from 'react';
 import type { JobDetailResponse, JobStatusResponse } from '../api/types/jobs';
 import type { JobStatus } from '../api/types/common';
 import { useApp } from '../context/AppContext';
@@ -16,8 +16,8 @@ export interface UseJobStatusPollingOptions {
   jobId: string;
   jobStatus: JobStatus | null;
   streamState: EventStreamStatus;
-  activeJobIdRef: React.RefObject<string | null>;
-  jobRef: React.RefObject<JobDetailResponse | null>;
+  activeJobIdRef: RefObject<string | null>;
+  jobRef: RefObject<JobDetailResponse | null>;
   onStatusPatch: (status: JobStatusResponse) => void;
   onTransition: () => void;
 }

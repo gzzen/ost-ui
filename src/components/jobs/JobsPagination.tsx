@@ -30,7 +30,7 @@ export function JobsPagination({
       <span>
         Showing {offset + 1}–{Math.min(offset + count, total)} of {total}
       </span>
-      <div className="row" style={{ gap: 6 }}>
+      <div className="row gap-xs">
         <button
           type="button"
           className="btn btn-sm"

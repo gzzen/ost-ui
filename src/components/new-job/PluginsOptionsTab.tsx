@@ -43,7 +43,7 @@ export function PluginsOptionsTab({
   }
 
   return (
-    <div className="stack" style={{ gap: 10 }}>
+    <div className="stack gap-md">
       <div className="row-between">
         <span className="text-xs muted">
           {selectedProfile

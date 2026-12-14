@@ -117,6 +117,36 @@ a {
   flex-wrap: wrap;
 }
 
+/* Spacing & divider helpers for eliminating repetitive inline styles */
+.divider-top {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.m-0 {
+  margin: 0;
+}
+
+.mb-0 {
+  margin-bottom: 0;
+}
+
+.gap-xs {
+  gap: 6px;
+}
+
+.gap-sm {
+  gap: 8px;
+}
+
+.gap-md {
+  gap: 10px;
+}
+
+.gap-lg {
+  gap: 16px;
+}
+
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

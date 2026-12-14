@@ -77,9 +77,9 @@ export function PipelineOptionsTab({
       )}
 
       {meta.loaded && meta.schema && (
-        <div className="stack" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+        <div className="stack divider-top">
           <div className="row-between">
-            <span className="section-label" style={{ marginBottom: 0 }}>
+            <span className="section-label mb-0">
               Pipeline Settings
             </span>
             {fields.customizePipeline && (
