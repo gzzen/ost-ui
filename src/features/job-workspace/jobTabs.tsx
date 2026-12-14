@@ -6,6 +6,7 @@
  * requires modifying `App.tsx` or `JobDetailView.tsx`.
  */
 import { isActiveStatus } from '@/utils/status';
+import { CoInvestigationPanel } from './co-investigation';
 import { DiscoveryPanel } from './discovery';
 import type { JobWorkspaceTabContext } from './JobDetailView';
 import type { JobTabDefinition } from './JobTabHost';
@@ -15,8 +16,43 @@ export function buildJobTabs({
   workspace,
   openArtifactInExplorer,
 }: JobWorkspaceTabContext): JobTabDefinition[] {
-  const { job, knowledge, eventStream } = workspace;
+  const { job, stages, knowledge, eventStream } = workspace;
   if (!job) return [];
+
+  const tabs: JobTabDefinition[] = [];
+
+  const showCoInvestigateTab =
+    job.investigation_mode === 'coinvestigate' ||
+    job.status === 'awaiting_feedback' ||
+    workspace.iterSummaryStages.length > 0 ||
+    (knowledge?.feedback_history.length ?? 0) > 0 ||
+    workspace.latestAwaitingEvent != null;
+
+  if (showCoInvestigateTab) {
+    const turnCount = Math.max(
+      workspace.iterSummaryStages.length,
+      knowledge?.feedback_history.length ?? 0,
+      workspace.latestAwaitingEvent ? workspace.latestAwaitingEvent.data.iteration : 0,
+    );
+
+    tabs.push({
+      id: 'coinvestigate',
+      label: 'Co-Investigation',
+      count: turnCount,
+      dotTone: job.status === 'awaiting_feedback' ? 'warn' : undefined,
+      render: () => (
+        <CoInvestigationPanel
+          job={job}
+          stages={stages}
+          knowledge={knowledge}
+          events={eventStream.events}
+          liveAgentStatus={workspace.liveAgentStatus}
+          onFeedbackSubmitted={workspace.handleFeedbackSubmitted}
+          onOpenArtifact={openArtifactInExplorer}
+        />
+      ),
+    });
+  }
 
   const discoveryCount = knowledge
     ? knowledge.hypotheses.length +
@@ -24,29 +60,29 @@ export function buildJobTabs({
       knowledge.visualizations.length
     : 0;
 
-  return [
-    {
-      id: 'discovery',
-      label: 'Discovery',
-      count: discoveryCount,
-      dotTone: eventStream.streamState === 'streaming' ? 'ok' : undefined,
-      render: () => (
-        <DiscoveryPanel
-          jobId={job.id}
-          knowledge={knowledge}
-          knowledgeLoading={workspace.knowledgeLoading}
-          knowledgeError={workspace.knowledgeError}
-          iterationSummaryStages={workspace.iterSummaryStages}
-          streamState={eventStream.streamState}
-          lastKnowledgeUpdate={eventStream.lastKnowledgeUpdate}
-          actionsSignal={workspace.actionsSignal}
-          isJobActive={isActiveStatus(job.status)}
-          onRefreshKnowledge={workspace.refreshKnowledge}
-          onPauseStream={eventStream.pause}
-          onResumeStream={eventStream.resume}
-          onOpenArtifact={openArtifactInExplorer}
-        />
-      ),
-    },
-  ];
+  tabs.push({
+    id: 'discovery',
+    label: 'Discovery',
+    count: discoveryCount,
+    dotTone: eventStream.streamState === 'streaming' ? 'ok' : undefined,
+    render: () => (
+      <DiscoveryPanel
+        jobId={job.id}
+        knowledge={knowledge}
+        knowledgeLoading={workspace.knowledgeLoading}
+        knowledgeError={workspace.knowledgeError}
+        iterationSummaryStages={workspace.iterSummaryStages}
+        streamState={eventStream.streamState}
+        lastKnowledgeUpdate={eventStream.lastKnowledgeUpdate}
+        actionsSignal={workspace.actionsSignal}
+        isJobActive={isActiveStatus(job.status)}
+        onRefreshKnowledge={workspace.refreshKnowledge}
+        onPauseStream={eventStream.pause}
+        onResumeStream={eventStream.resume}
+        onOpenArtifact={openArtifactInExplorer}
+      />
+    ),
+  });
+
+  return tabs;
 }
