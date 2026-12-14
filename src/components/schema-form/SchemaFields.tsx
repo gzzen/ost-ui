@@ -14,7 +14,7 @@
  * ancestor `[data-hints='off']` container can hide them cleanly via CSS.
  */
 import type { ReactNode } from 'react';
-import type { JsonSchemaObject, JsonSchemaProperty } from '../../api/types/pipeline';
+import type { JsonSchemaObject, JsonSchemaProperty } from '@/api/types/pipeline';
 import {
   formatPropertyHint,
   formatPropertyLabel,

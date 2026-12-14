@@ -5,7 +5,7 @@
  * plugin and pipeline setting definitions while still enforcing server-declared
  * types, enums, and numeric bounds before submission.
  */
-import type { JsonSchemaObject, JsonSchemaProperty } from '../../api/types/pipeline';
+import type { JsonSchemaObject, JsonSchemaProperty } from '@/api/types/pipeline';
 
 /** Normalized single-branch property schema after unwrapping Pydantic `anyOf: [T, null]`. */
 export interface UnwrappedProperty {

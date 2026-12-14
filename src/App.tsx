@@ -6,12 +6,12 @@
  * renders either `<AuthGate />` when unauthenticated or the active page.
  */
 import { useEffect, useState } from 'react';
-import { AppProvider, useApp } from './context/AppContext';
-import { AuthGate } from './components/AuthGate';
-import { buildJobTabs, JobDetailView } from './components/job';
-import { JobsView } from './components/jobs';
-import { NewJobView } from './components/new-job';
-import { Topbar, type TopbarNavItem } from './components/Topbar';
+import { AppProvider, useApp } from '@/context/AppContext';
+import { AuthGate } from '@/components/AuthGate';
+import { Topbar, type TopbarNavItem } from '@/components/Topbar';
+import { JobsView } from '@/features/jobs-list';
+import { buildJobTabs, JobDetailView } from '@/features/job-workspace';
+import { NewJobView } from '@/features/new-job';
 
 /** Client-side hash routes currently mounted in the shell. */
 type Route =

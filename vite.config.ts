@@ -17,6 +17,12 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    resolve: {
+      alias: {
+        // Maps `@/*` imports to `<projectRoot>/src/*` (matching `tsconfig.app.json`).
+        '@': '/src',
+      },
+    },
     server: {
       port: 5173,
       watch: {
