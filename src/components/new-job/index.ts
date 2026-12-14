@@ -6,8 +6,11 @@ export { DataFilesField, type DataFilesFieldProps } from './DataFilesField';
 export {
   AdvancedOptionsPanel,
   type AdvancedOptionsPanelProps,
+  type AdvancedTabId,
 } from './AdvancedOptionsPanel';
-export { PipelineSection, type PipelineSectionProps } from './PipelineSection';
+export { GeneralOptionsTab, type GeneralOptionsTabProps } from './GeneralOptionsTab';
+export { PipelineOptionsTab, type PipelineOptionsTabProps } from './PipelineOptionsTab';
+export { PluginsOptionsTab, type PluginsOptionsTabProps } from './PluginsOptionsTab';
 export {
   buildCreateJobPayload,
   buildSchemaPipelineConfig,
