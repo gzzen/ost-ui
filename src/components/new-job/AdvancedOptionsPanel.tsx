@@ -6,9 +6,8 @@
  * - `Pipeline`: dynamic profile selector + schema-driven pipeline settings
  * - `Plugins`: dynamic server-discovered plugin cards and config schemas
  *
- * Provides a shared `Hints` toggle switch for the Pipeline and Plugins tabs
- * so gray range constraints and schema/profile/plugin descriptions can be hidden
- * or restored cleanly.
+ * Toggles `.field-hint` visibility on the Pipeline and Plugins tabs via a single
+ * `data-hints="on" | "off"` attribute (off by default), avoiding prop-drilling.
  */
 import { useState } from 'react';
 import type { PipelineMetadataState } from '../../hooks/usePipelineMetadata';
@@ -33,11 +32,13 @@ export function AdvancedOptionsPanel({
   onPatch,
 }: AdvancedOptionsPanelProps) {
   const [activeTab, setActiveTab] = useState<AdvancedTabId>('general');
-  const [showHints, setShowHints] = useState(true);
+  const [showHints, setShowHints] = useState(false);
 
   const enabledPluginsCount = pipelineMeta.plugins.filter(
     (p) => fields.pluginDrafts[p.name]?.enabled,
   ).length;
+
+  const usesHintsSwitch = activeTab === 'pipeline' || activeTab === 'plugins';
 
   return (
     <div className="card">
@@ -82,7 +83,7 @@ export function AdvancedOptionsPanel({
           )}
         </button>
 
-        {(activeTab === 'pipeline' || activeTab === 'plugins') && (
+        {usesHintsSwitch && (
           <button
             type="button"
             role="switch"
@@ -100,7 +101,7 @@ export function AdvancedOptionsPanel({
         )}
       </div>
 
-      <div className="card-pad">
+      <div className="card-pad" data-hints={usesHintsSwitch && !showHints ? 'off' : 'on'}>
         {activeTab === 'general' && (
           <GeneralOptionsTab
             fields={fields}
@@ -112,7 +113,6 @@ export function AdvancedOptionsPanel({
           <PipelineOptionsTab
             fields={fields}
             meta={pipelineMeta}
-            showHints={showHints}
             onPatch={onPatch}
           />
         )}
@@ -120,7 +120,6 @@ export function AdvancedOptionsPanel({
           <PluginsOptionsTab
             fields={fields}
             meta={pipelineMeta}
-            showHints={showHints}
             onPatch={onPatch}
           />
         )}

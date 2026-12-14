@@ -9,6 +9,9 @@
  * - `array` of `enum` -> multi-select toggle pills (e.g. lifecycle hooks)
  * - `string` -> `<input type="text">`
  * - `object` -> JSON `<textarea>`
+ *
+ * All range constraints and field descriptions render with `.field-hint` so an
+ * ancestor `[data-hints='off']` container can hide them cleanly via CSS.
  */
 import type { JsonSchemaObject, JsonSchemaProperty } from '../../api/types/pipeline';
 import {
@@ -26,8 +29,6 @@ export interface SchemaFieldsProps {
   defaults?: Record<string, unknown>;
   /** Property names handled externally by the parent component (e.g. `name`, `enabled`, `config`). */
   excludeKeys?: ReadonlySet<string>;
-  /** When false, hides gray range hints and inline descriptions (hover tooltips remain). Defaults to true. */
-  showHints?: boolean;
   /** Called whenever a single property value changes (`undefined` clears an override). */
   onChange: (key: string, nextValue: unknown) => void;
 }
@@ -38,14 +39,12 @@ function SchemaPropertyField({
   rawProp,
   value,
   inheritedDefault,
-  showHints,
   onChange,
 }: {
   propKey: string;
   rawProp: JsonSchemaProperty;
   value: unknown;
   inheritedDefault: unknown;
-  showHints: boolean;
   onChange: (nextValue: unknown) => void;
 }) {
   const { schema: prop } = unwrapSchemaProperty(rawProp);
@@ -68,9 +67,7 @@ function SchemaPropertyField({
             {label}
           </span>
         </label>
-        {showHints && prop.description && (
-          <span className="field-hint">{prop.description}</span>
-        )}
+        {prop.description && <span className="field-hint">{prop.description}</span>}
       </div>
     );
   }
@@ -93,7 +90,7 @@ function SchemaPropertyField({
       <div className="field" style={{ gridColumn: '1 / -1' }}>
         <span className="field-label">
           <span>{label}</span>
-          {showHints && selected.length === 0 && fallbackList.length > 0 && (
+          {selected.length === 0 && fallbackList.length > 0 && (
             <span className="field-hint">inherited</span>
           )}
         </span>
@@ -109,9 +106,7 @@ function SchemaPropertyField({
             </button>
           ))}
         </div>
-        {showHints && prop.description && (
-          <span className="field-hint">{prop.description}</span>
-        )}
+        {prop.description && <span className="field-hint">{prop.description}</span>}
       </div>
     );
   }
@@ -127,7 +122,7 @@ function SchemaPropertyField({
       <label className="field" title={prop.description}>
         <span className="field-label">
           <span>{label}</span>
-          {showHints && rangeHint && <span className="field-hint">{rangeHint}</span>}
+          {rangeHint && <span className="field-hint">{rangeHint}</span>}
         </span>
         <select
           className="select select-sm"
@@ -141,9 +136,7 @@ function SchemaPropertyField({
             </option>
           ))}
         </select>
-        {showHints && prop.description && (
-          <span className="field-hint">{prop.description}</span>
-        )}
+        {prop.description && <span className="field-hint">{prop.description}</span>}
       </label>
     );
   }
@@ -157,7 +150,7 @@ function SchemaPropertyField({
       <label className="field" title={prop.description}>
         <span className="field-label">
           <span>{label}</span>
-          {showHints && rangeHint && <span className="field-hint">{rangeHint}</span>}
+          {rangeHint && <span className="field-hint">{rangeHint}</span>}
         </span>
         <input
           type="number"
@@ -169,9 +162,7 @@ function SchemaPropertyField({
           value={strVal}
           onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
         />
-        {showHints && prop.description && (
-          <span className="field-hint">{prop.description}</span>
-        )}
+        {prop.description && <span className="field-hint">{prop.description}</span>}
       </label>
     );
   }
@@ -188,7 +179,7 @@ function SchemaPropertyField({
       <label className="field" style={{ gridColumn: '1 / -1' }} title={prop.description}>
         <span className="field-label">
           <span>{label}</span>
-          {showHints && <span className="field-hint">JSON object</span>}
+          <span className="field-hint">JSON object</span>
         </span>
         <textarea
           className="textarea mono text-xs"
@@ -197,9 +188,7 @@ function SchemaPropertyField({
           value={strVal}
           onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
         />
-        {showHints && prop.description && (
-          <span className="field-hint">{prop.description}</span>
-        )}
+        {prop.description && <span className="field-hint">{prop.description}</span>}
       </label>
     );
   }
@@ -217,7 +206,7 @@ function SchemaPropertyField({
     <label className="field" title={prop.description}>
       <span className="field-label">
         <span>{label}</span>
-        {showHints && rangeHint && <span className="field-hint">{rangeHint}</span>}
+        {rangeHint && <span className="field-hint">{rangeHint}</span>}
       </span>
       <input
         type="text"
@@ -226,9 +215,7 @@ function SchemaPropertyField({
         value={strVal}
         onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
       />
-      {showHints && prop.description && (
-        <span className="field-hint">{prop.description}</span>
-      )}
+      {prop.description && <span className="field-hint">{prop.description}</span>}
     </label>
   );
 }
@@ -239,7 +226,6 @@ export function SchemaFields({
   values,
   defaults,
   excludeKeys,
-  showHints = true,
   onChange,
 }: SchemaFieldsProps) {
   if (!schema?.properties) return null;
@@ -258,7 +244,6 @@ export function SchemaFields({
           rawProp={rawProp}
           value={values[key]}
           inheritedDefault={defaults?.[key]}
-          showHints={showHints}
           onChange={(nextVal) => onChange(key, nextVal)}
         />
       ))}

@@ -150,6 +150,11 @@
   font-weight: 400;
 }
 
+/* Scoped toggle hiding all `.field-hint` annotations without JSX prop-drilling. */
+[data-hints='off'] .field-hint {
+  display: none;
+}
+
 .input,
 .textarea,
 .select {

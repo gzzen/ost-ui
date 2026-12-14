@@ -14,17 +14,11 @@ import { seedPipelineDrafts, type AdvancedJobFields } from './jobForm';
 export interface PipelineOptionsTabProps {
   fields: AdvancedJobFields;
   meta: PipelineMetadataState;
-  showHints: boolean;
   onPatch: (patch: Partial<AdvancedJobFields>) => void;
 }
 
 /** Dynamic Pipeline Profile picker and schema-driven `pipeline_config.pipeline` settings. */
-export function PipelineOptionsTab({
-  fields,
-  meta,
-  showHints,
-  onPatch,
-}: PipelineOptionsTabProps) {
+export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTabProps) {
   const selectedProfile =
     meta.profiles.find((p) => p.name === fields.pipelineProfile) ?? null;
 
@@ -76,7 +70,7 @@ export function PipelineOptionsTab({
             </option>
           ))}
         </select>
-        {showHints && selectedProfile?.description && (
+        {selectedProfile?.description && (
           <span className="field-hint">{selectedProfile.description}</span>
         )}
       </label>
@@ -118,7 +112,6 @@ export function PipelineOptionsTab({
             schema={meta.schema.pipeline_settings_schema}
             values={fields.pipelineSettingsDraft}
             defaults={selectedProfile?.config.pipeline as Record<string, unknown> | undefined}
-            showHints={showHints}
             onChange={(key, val) =>
               onPatch({
                 customizePipeline: true,
