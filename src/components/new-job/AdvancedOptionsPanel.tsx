@@ -1,19 +1,26 @@
 /**
- * Collapsible `Advanced` panel containing basic optional job fields (M2.2a).
+ * Collapsible `Advanced` panel for the "+ New Jobs" entry page (M2.2a + schema-driven pipeline).
  *
- * Includes only `short_title`, `max_iterations`, `description`, and
- * `use_hypotheses` — mode/profile, pipeline overrides, and crystallography
- * fields are intentionally omitted.
+ * Houses basic optional fields (`short_title`, `max_iterations`, `description`,
+ * `use_hypotheses`) plus the server-driven `PipelineSection` discovered from
+ * `/pipeline/profiles`, `/pipeline/plugins`, and `/pipeline/schema`.
  */
-import type { BasicAdvancedFields } from './jobForm';
+import type { PipelineMetadataState } from '../../hooks/usePipelineMetadata';
+import type { AdvancedJobFields } from './jobForm';
+import { PipelineSection } from './PipelineSection';
 
 export interface AdvancedOptionsPanelProps {
-  fields: BasicAdvancedFields;
-  onPatch: (patch: Partial<BasicAdvancedFields>) => void;
+  fields: AdvancedJobFields;
+  pipelineMeta: PipelineMetadataState;
+  onPatch: (patch: Partial<AdvancedJobFields>) => void;
 }
 
-/** Expanded card rendering the basic optional `POST /api/v1/jobs` fields. */
-export function AdvancedOptionsPanel({ fields, onPatch }: AdvancedOptionsPanelProps) {
+/** Expanded card rendering basic optional fields and dynamic pipeline/plugin controls. */
+export function AdvancedOptionsPanel({
+  fields,
+  pipelineMeta,
+  onPatch,
+}: AdvancedOptionsPanelProps) {
   return (
     <div className="card card-pad stack">
       <div className="grid-2">
@@ -65,6 +72,8 @@ export function AdvancedOptionsPanel({ fields, onPatch }: AdvancedOptionsPanelPr
           Enable hypothesis tracking tools (<span className="mono text-xs">use_hypotheses</span>)
         </span>
       </label>
+
+      <PipelineSection fields={fields} meta={pipelineMeta} onPatch={onPatch} />
     </div>
   );
 }

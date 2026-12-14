@@ -1,23 +1,25 @@
 /**
- * GPT-like "+ New Jobs" entry page (M2.2a basic fields + M2.2e data files).
+ * GPT-like New Job entry page (M2.2a basic fields + M2.2e data files + schema-driven pipeline).
  *
  * Displays only the Research Question composer and Data Files attachment field
- * by default, launching in co-investigation mode. Remaining basic fields
- * (`short_title`, `max_iterations`, `description`, `use_hypotheses`) sit inside
- * the collapsible `Advanced >` panel.
+ * by default, launching in co-investigation mode. Expanding `Advanced >` lazily
+ * discovers backend profiles, plugins, and JSON Schemas so newly registered
+ * server plugins automatically render their configuration fields.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, ChevronRight } from 'lucide-react';
 import '../../styles/features/new-job.css';
 import type { JobResponse } from '../../api/types/jobs';
 import { useApp } from '../../context/AppContext';
+import { usePipelineMetadata } from '../../hooks/usePipelineMetadata';
 import { ErrorBanner } from '../ui';
 import { AdvancedOptionsPanel } from './AdvancedOptionsPanel';
 import { DataFilesField } from './DataFilesField';
 import {
   buildCreateJobPayload,
   DEFAULT_ADVANCED_FIELDS,
-  type BasicAdvancedFields,
+  seedPipelineDrafts,
+  type AdvancedJobFields,
 } from './jobForm';
 
 export interface NewJobViewProps {
@@ -30,12 +32,30 @@ export function NewJobView({ onCreated }: NewJobViewProps) {
   const { client } = useApp();
   const [researchQuestion, setResearchQuestion] = useState('');
   const [files, setFiles] = useState<File[]>([]);
-  const [advanced, setAdvanced] = useState<BasicAdvancedFields>(DEFAULT_ADVANCED_FIELDS);
+  const [advanced, setAdvanced] = useState<AdvancedJobFields>(DEFAULT_ADVANCED_FIELDS);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const patchAdvanced = (patch: Partial<BasicAdvancedFields>) => {
+  // Lazily fetch server profiles/plugins/schemas the first time `Advanced >` is opened.
+  const pipelineMeta = usePipelineMetadata(showAdvanced);
+  const seededOnceRef = useRef(false);
+
+  // Seed initial drafts from the default profile as soon as discovery metadata arrives.
+  useEffect(() => {
+    if (!pipelineMeta.loaded || seededOnceRef.current) return;
+    seededOnceRef.current = true;
+    setAdvanced((prev) => {
+      const profile =
+        pipelineMeta.profiles.find((p) => p.name === prev.pipelineProfile) ?? null;
+      return {
+        ...prev,
+        ...seedPipelineDrafts(profile, pipelineMeta.plugins, pipelineMeta.schema),
+      };
+    });
+  }, [pipelineMeta.loaded, pipelineMeta.profiles, pipelineMeta.plugins, pipelineMeta.schema]);
+
+  const patchAdvanced = (patch: Partial<AdvancedJobFields>) => {
     setAdvanced((prev) => ({ ...prev, ...patch }));
   };
 
@@ -55,7 +75,13 @@ export function NewJobView({ onCreated }: NewJobViewProps) {
   const submitJob = async () => {
     let payload;
     try {
-      payload = buildCreateJobPayload(researchQuestion, files, advanced);
+      payload = buildCreateJobPayload(
+        researchQuestion,
+        files,
+        advanced,
+        pipelineMeta.plugins,
+        pipelineMeta.schema,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid job configuration');
       return;
@@ -141,7 +167,13 @@ export function NewJobView({ onCreated }: NewJobViewProps) {
           </div>
         </div>
 
-        {showAdvanced && <AdvancedOptionsPanel fields={advanced} onPatch={patchAdvanced} />}
+        {showAdvanced && (
+          <AdvancedOptionsPanel
+            fields={advanced}
+            pipelineMeta={pipelineMeta}
+            onPatch={patchAdvanced}
+          />
+        )}
       </form>
     </section>
   );
