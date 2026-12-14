@@ -7,11 +7,45 @@ import type {
   JobFeedbackRequest,
   JobFeedbackResponse,
   JobStagesResponse,
+  PipelinePluginDescriptor,
+  PipelinePluginListResponse,
+  PipelineProfileInfo,
+  PipelineProfileListResponse,
+  PipelineSchemaResponse,
 } from '../types/pipeline';
 
 /** Creates pipeline stage, feedback, knowledge, and action-trace methods bound to `http`. */
 export function createPipelineEndpoints(http: HttpTransport) {
   return {
+    /** Lists built-in pipeline presets with labels, descriptions, and resolved API-safe configs. */
+    listPipelineProfiles(): Promise<PipelineProfileListResponse> {
+      return http.requestJson<PipelineProfileListResponse>('/pipeline/profiles');
+    },
+
+    /** Fetches a single built-in pipeline preset by name. */
+    getPipelineProfile(profileName: string): Promise<PipelineProfileInfo> {
+      return http.requestJson<PipelineProfileInfo>(
+        `/pipeline/profiles/${encodeURIComponent(profileName)}`,
+      );
+    },
+
+    /** Lists API-allowed built-in plugins along with their JSON Schemas (`config_schema`). */
+    listPipelinePlugins(): Promise<PipelinePluginListResponse> {
+      return http.requestJson<PipelinePluginListResponse>('/pipeline/plugins');
+    },
+
+    /** Fetches a single built-in plugin descriptor by name. */
+    getPipelinePlugin(pluginName: string): Promise<PipelinePluginDescriptor> {
+      return http.requestJson<PipelinePluginDescriptor>(
+        `/pipeline/plugins/${encodeURIComponent(pluginName)}`,
+      );
+    },
+
+    /** Returns API-enforced JSON Schemas for `pipeline_config.pipeline` and `plugins[]` entries. */
+    getPipelineSchema(): Promise<PipelineSchemaResponse> {
+      return http.requestJson<PipelineSchemaResponse>('/pipeline/schema');
+    },
+
     /** Submits scientist feedback to resume or conclude a job paused in `awaiting_feedback`. */
     submitJobFeedback(
       jobId: string,

@@ -3,13 +3,12 @@
  */
 import type { JobStatus } from './common';
 
-/** Named backend pipeline preset controlling review/feedback hooks. */
-export type PipelineProfile =
-  | 'stock'
-  | 'review'
-  | 'strict_review'
-  | 'interactive'
-  | 'interactive_review';
+/**
+ * Named backend pipeline preset controlling review/feedback hooks.
+ * Open-ended string because built-in profiles are discovered dynamically via
+ * `GET /api/v1/pipeline/profiles`.
+ */
+export type PipelineProfile = string;
 
 export type FeedbackAction = 'continue' | 'finish';
 export type FeedbackTimeoutAction = 'continue' | 'finish' | 'cancel';
@@ -142,6 +141,64 @@ export interface JobStagesResponse {
   report_versions: ReportVersionInfo[];
   rounds: StageRoundSummary[];
   stages: StageResult[];
+}
+
+/** Subset of JSON Schema (Pydantic v2) returned by `/pipeline/plugins` and `/pipeline/schema`. */
+export interface JsonSchemaProperty {
+  type?: 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'object' | 'null' | string;
+  title?: string;
+  description?: string;
+  default?: unknown;
+  enum?: unknown[];
+  minimum?: number;
+  maximum?: number;
+  exclusiveMinimum?: number;
+  exclusiveMaximum?: number;
+  items?: JsonSchemaProperty;
+  anyOf?: JsonSchemaProperty[];
+  properties?: Record<string, JsonSchemaProperty>;
+  required?: string[];
+  additionalProperties?: boolean | JsonSchemaProperty;
+}
+
+/** Root JSON Schema object describing a settings block or plugin config dictionary. */
+export interface JsonSchemaObject extends JsonSchemaProperty {
+  type?: 'object' | string;
+  properties?: Record<string, JsonSchemaProperty>;
+  required?: string[];
+}
+
+/** Built-in lifecycle pipeline preset returned by `GET /api/v1/pipeline/profiles`. */
+export interface PipelineProfileInfo {
+  name: string;
+  label: string;
+  description: string;
+  config: PipelineConfigOverride;
+}
+
+export interface PipelineProfileListResponse {
+  profiles: PipelineProfileInfo[];
+  total: number;
+}
+
+/** Built-in lifecycle plugin descriptor returned by `GET /api/v1/pipeline/plugins`. */
+export interface PipelinePluginDescriptor {
+  name: string;
+  display_name: string;
+  description: string;
+  hooks: StageHook[];
+  config_schema: JsonSchemaObject;
+}
+
+export interface PipelinePluginListResponse {
+  plugins: PipelinePluginDescriptor[];
+  total: number;
+}
+
+/** Response from `GET /api/v1/pipeline/schema` describing API-enforced config schemas. */
+export interface PipelineSchemaResponse {
+  pipeline_settings_schema: JsonSchemaObject;
+  plugin_entry_schema: JsonSchemaObject;
 }
 
 /** Normalized SSE event frame emitted by `GET /api/v1/jobs/{job_id}/events`. */
