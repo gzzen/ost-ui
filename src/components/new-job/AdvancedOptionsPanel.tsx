@@ -1,18 +1,16 @@
 /**
  * Tabbed `Advanced` options panel for the New Job entry page.
  *
- * Splits secondary configuration into three focused tabs:
- * - `General`: short title, max iterations, investigation mode, context, hypotheses
- * - `Pipeline`: dynamic profile selector + schema-driven pipeline settings
- * - `Plugins`: dynamic server-discovered plugin cards and config schemas
- *
- * Toggles `.field-hint` visibility on the Pipeline and Plugins tabs via a single
- * `data-hints="on" | "off"` attribute (off by default), avoiding prop-drilling.
+ * Splits secondary configuration into three focused tabs (`General`, `Pipeline`,
+ * `Plugins`), lifts shared profile resolution, reset-to-profile, and discovery
+ * error/retry handling, and scopes `.field-hint` visibility via `data-hints`.
  */
 import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import type { PipelineMetadataState } from '../../hooks/usePipelineMetadata';
+import { ErrorBanner } from '../ui';
 import { GeneralOptionsTab } from './GeneralOptionsTab';
-import type { AdvancedJobFields } from './jobForm';
+import { seedPipelineDrafts, type AdvancedJobFields } from './jobForm';
 import { PipelineOptionsTab } from './PipelineOptionsTab';
 import { PluginsOptionsTab } from './PluginsOptionsTab';
 
@@ -34,11 +32,22 @@ export function AdvancedOptionsPanel({
   const [activeTab, setActiveTab] = useState<AdvancedTabId>('general');
   const [showHints, setShowHints] = useState(false);
 
+  const selectedProfile =
+    pipelineMeta.profiles.find((p) => p.name === fields.pipelineProfile) ?? null;
+
+  const handleResetToProfile = () => {
+    if (!pipelineMeta.loaded) return;
+    onPatch({
+      customizePipeline: false,
+      ...seedPipelineDrafts(selectedProfile, pipelineMeta.plugins, pipelineMeta.schema),
+    });
+  };
+
   const enabledPluginsCount = pipelineMeta.plugins.filter(
     (p) => fields.pluginDrafts[p.name]?.enabled,
   ).length;
 
-  const usesHintsSwitch = activeTab === 'pipeline' || activeTab === 'plugins';
+  const isSchemaTab = activeTab === 'pipeline' || activeTab === 'plugins';
 
   return (
     <div className="card">
@@ -83,7 +92,7 @@ export function AdvancedOptionsPanel({
           )}
         </button>
 
-        {usesHintsSwitch && (
+        {isSchemaTab && (
           <button
             type="button"
             role="switch"
@@ -101,7 +110,18 @@ export function AdvancedOptionsPanel({
         )}
       </div>
 
-      <div className="card-pad" data-hints={usesHintsSwitch && !showHints ? 'off' : 'on'}>
+      <div className="card-pad stack" data-hints={isSchemaTab && !showHints ? 'off' : 'on'}>
+        {isSchemaTab && pipelineMeta.error && (
+          <div className="row-between" style={{ gap: 8 }}>
+            <div style={{ flex: 1 }}>
+              <ErrorBanner message={`Pipeline discovery unavailable: ${pipelineMeta.error}`} />
+            </div>
+            <button type="button" className="btn btn-sm" onClick={pipelineMeta.reload}>
+              <RefreshCw size={12} /> Retry
+            </button>
+          </div>
+        )}
+
         {activeTab === 'general' && (
           <GeneralOptionsTab
             fields={fields}
@@ -113,6 +133,8 @@ export function AdvancedOptionsPanel({
           <PipelineOptionsTab
             fields={fields}
             meta={pipelineMeta}
+            selectedProfile={selectedProfile}
+            onResetToProfile={handleResetToProfile}
             onPatch={onPatch}
           />
         )}
@@ -120,6 +142,8 @@ export function AdvancedOptionsPanel({
           <PluginsOptionsTab
             fields={fields}
             meta={pipelineMeta}
+            selectedProfile={selectedProfile}
+            onResetToProfile={handleResetToProfile}
             onPatch={onPatch}
           />
         )}

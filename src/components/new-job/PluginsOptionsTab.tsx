@@ -6,14 +6,15 @@
  * envelope controls via `<SchemaFields />` without hardcoding any plugin names.
  */
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, RefreshCw, RotateCcw } from 'lucide-react';
-import type { PipelinePluginDescriptor } from '../../api/types/pipeline';
+import { ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
+import type {
+  PipelinePluginDescriptor,
+  PipelineProfileInfo,
+} from '../../api/types/pipeline';
 import type { PipelineMetadataState } from '../../hooks/usePipelineMetadata';
 import { SchemaFields } from '../schema-form';
-import { ErrorBanner } from '../ui';
 import {
   PLUGIN_ENVELOPE_EXCLUDED_KEYS,
-  seedPipelineDrafts,
   type AdvancedJobFields,
   type PluginDraft,
 } from './jobForm';
@@ -21,6 +22,8 @@ import {
 export interface PluginsOptionsTabProps {
   fields: AdvancedJobFields;
   meta: PipelineMetadataState;
+  selectedProfile: PipelineProfileInfo | null;
+  onResetToProfile: () => void;
   onPatch: (patch: Partial<AdvancedJobFields>) => void;
 }
 
@@ -144,33 +147,19 @@ function PluginConfigCard({
 }
 
 /** Dynamic list of server-discovered lifecycle plugins and their schema-driven configs. */
-export function PluginsOptionsTab({ fields, meta, onPatch }: PluginsOptionsTabProps) {
-  const selectedProfile =
-    meta.profiles.find((p) => p.name === fields.pipelineProfile) ?? null;
-
-  const handleResetToProfile = () => {
-    if (!meta.loaded) return;
-    onPatch({
-      customizePipeline: false,
-      ...seedPipelineDrafts(selectedProfile, meta.plugins, meta.schema),
-    });
-  };
-
-  if (meta.error) {
-    return (
-      <div className="row-between" style={{ gap: 8 }}>
-        <div style={{ flex: 1 }}>
-          <ErrorBanner message={`Plugin discovery unavailable: ${meta.error}`} />
-        </div>
-        <button type="button" className="btn btn-sm" onClick={meta.reload}>
-          <RefreshCw size={12} /> Retry
-        </button>
-      </div>
-    );
-  }
-
+export function PluginsOptionsTab({
+  fields,
+  meta,
+  selectedProfile,
+  onResetToProfile,
+  onPatch,
+}: PluginsOptionsTabProps) {
   if (meta.loading && !meta.loaded) {
     return <div className="text-xs muted">Loading available plugins…</div>;
+  }
+
+  if (meta.error && !meta.loaded) {
+    return null;
   }
 
   if (meta.plugins.length === 0) {
@@ -193,7 +182,7 @@ export function PluginsOptionsTab({ fields, meta, onPatch }: PluginsOptionsTabPr
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={handleResetToProfile}
+            onClick={onResetToProfile}
             title="Reset pipeline and plugin settings to the selected profile defaults"
           >
             <RotateCcw size={12} /> Reset to profile

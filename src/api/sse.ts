@@ -5,7 +5,7 @@
  * send `Authorization: Bearer ...` and `Last-Event-ID` headers without leaking
  * credentials into query strings.
  */
-import { ApiError } from './http';
+import { ApiError, extractErrorMessage, normalizeBaseUrl } from './http';
 import type { KnowledgeUpdatedCounts, KnowledgeUpdatedEvent } from './types/knowledge';
 import type { JobEvent } from './types/pipeline';
 
@@ -47,7 +47,7 @@ function parseCounts(raw: unknown): KnowledgeUpdatedCounts {
  * server closes the stream or `opts.signal` is aborted.
  */
 export async function streamJobEvents(opts: StreamEventsOptions): Promise<void> {
-  const base = opts.baseUrl.trim().replace(/\/+$/, '') || '/api/v1';
+  const base = normalizeBaseUrl(opts.baseUrl);
   const qs = new URLSearchParams();
   qs.set('follow', String(opts.follow));
   if (opts.afterSeq != null && opts.afterSeq > 0) {
@@ -77,11 +77,7 @@ export async function streamJobEvents(opts: StreamEventsOptions): Promise<void> 
     const body = ct.includes('application/json')
       ? await res.json().catch(() => null)
       : await res.text().catch(() => '');
-    const msg =
-      body && typeof body === 'object' && 'detail' in body && typeof body.detail === 'string'
-        ? body.detail
-        : `Event stream error (HTTP ${res.status})`;
-    throw new ApiError(res.status, msg, body);
+    throw new ApiError(res.status, extractErrorMessage(res.status, body), body);
   }
 
   opts.onOpen?.();

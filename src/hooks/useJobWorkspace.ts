@@ -14,16 +14,15 @@ import type {
   StageResult,
 } from '../api/types/pipeline';
 import { useApp } from '../context/AppContext';
+import { useJobActions, type JobActionKind } from './useJobActions';
 import { useJobEventStream, type JobEventStream } from './useJobEventStream';
-import { shortId, triggerBlobDownload } from '../utils/format';
 import {
   parseAwaitingFeedbackEvent,
   type ParsedAwaitingFeedback,
 } from '../utils/jobEvents';
 import { isActiveStatus } from '../utils/status';
 
-/** Identifies which header action button currently holds the mutation lock. */
-export type JobActionKind = 'cancel' | 'visibility' | 'report' | 'zip';
+export type { JobActionKind };
 
 /** `knowledge_updated.changed` keys that require refetching `GET /jobs/{id}/knowledge`. */
 const KNOWLEDGE_REFETCH_KEYS = new Set([
@@ -79,7 +78,6 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
   const [stagesError, setStagesError] = useState<string | null>(null);
   const [knowledgeLoading, setKnowledgeLoading] = useState(true);
   const [knowledgeError, setKnowledgeError] = useState<string | null>(null);
-  const [actionBusy, setActionBusy] = useState<JobActionKind | null>(null);
   const [actionsSignal, setActionsSignal] = useState(0);
 
   // Coalesce bursty SSE `knowledge_updated` deltas so at most one knowledge fetch is in flight.
@@ -280,60 +278,23 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
     loadKnowledge,
   ]);
 
-  const handleCancel = useCallback(async () => {
-    if (!window.confirm('Stop this job at the next iteration checkpoint?')) return;
-    setActionBusy('cancel');
-    setError(null);
-    try {
-      await client.cancelJob(jobId);
-      await loadJob();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to cancel job');
-    } finally {
-      setActionBusy(null);
-    }
-  }, [client, jobId, loadJob]);
+  const handleVisibilityUpdated = useCallback((isPublic: boolean) => {
+    setJob((prev) => (prev ? { ...prev, is_public: isPublic } : prev));
+  }, []);
 
-  const handleToggleVisibility = useCallback(async () => {
-    if (!job) return;
-    setActionBusy('visibility');
-    setError(null);
-    try {
-      const updated = await client.updateJobVisibility(jobId, !job.is_public);
-      setJob((prev) => (prev ? { ...prev, is_public: updated.is_public } : prev));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update visibility');
-    } finally {
-      setActionBusy(null);
-    }
-  }, [client, job, jobId]);
-
-  const handleDownloadReport = useCallback(async () => {
-    setActionBusy('report');
-    setError(null);
-    try {
-      const file = await client.downloadReport(jobId);
-      const ext = file.contentType.includes('pdf') ? 'pdf' : 'md';
-      triggerBlobDownload(file.blob, file.filename || `report_${shortId(jobId)}.${ext}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to download report');
-    } finally {
-      setActionBusy(null);
-    }
-  }, [client, jobId]);
-
-  const handleDownloadZip = useCallback(async () => {
-    setActionBusy('zip');
-    setError(null);
-    try {
-      const file = await client.downloadArtifactsZip(jobId);
-      triggerBlobDownload(file.blob, file.filename || `artifacts_${shortId(jobId)}.zip`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to download artifacts');
-    } finally {
-      setActionBusy(null);
-    }
-  }, [client, jobId]);
+  const {
+    actionBusy,
+    handleCancel,
+    handleToggleVisibility,
+    handleDownloadReport,
+    handleDownloadZip,
+  } = useJobActions({
+    jobId,
+    job,
+    onError: setError,
+    onReloadJob: loadJob,
+    onVisibilityUpdated: handleVisibilityUpdated,
+  });
 
   const handleFeedbackSubmitted = useCallback(
     (res: JobFeedbackResponse) => {

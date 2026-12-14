@@ -40,7 +40,7 @@ export interface HttpTransport {
 }
 
 /** Strips trailing slashes and falls back to the same-origin proxy path `/api/v1`. */
-function normalizeBaseUrl(url: string): string {
+export function normalizeBaseUrl(url: string): string {
   const trimmed = url.trim().replace(/\/+$/, '');
   return trimmed || '/api/v1';
 }
@@ -49,7 +49,7 @@ function normalizeBaseUrl(url: string): string {
  * Extracts a human-readable error string from FastAPI (`detail` string or
  * Pydantic validation array), plain text responses, or HTTP status fallbacks.
  */
-function extractErrorMessage(status: number, body: unknown): string {
+export function extractErrorMessage(status: number, body: unknown): string {
   if (body && typeof body === 'object') {
     const record = body as Record<string, unknown>;
     if (typeof record.detail === 'string') return record.detail;

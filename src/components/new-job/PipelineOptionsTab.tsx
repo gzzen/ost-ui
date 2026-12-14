@@ -5,23 +5,28 @@
  * and dynamic pipeline guardrail settings (`pipeline_settings_schema` from
  * `GET /pipeline/schema`). Any field edit automatically flags `customizePipeline`.
  */
-import { RefreshCw, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import type { PipelineProfileInfo } from '../../api/types/pipeline';
 import type { PipelineMetadataState } from '../../hooks/usePipelineMetadata';
 import { SchemaFields } from '../schema-form';
-import { ErrorBanner } from '../ui';
 import { seedPipelineDrafts, type AdvancedJobFields } from './jobForm';
 
 export interface PipelineOptionsTabProps {
   fields: AdvancedJobFields;
   meta: PipelineMetadataState;
+  selectedProfile: PipelineProfileInfo | null;
+  onResetToProfile: () => void;
   onPatch: (patch: Partial<AdvancedJobFields>) => void;
 }
 
 /** Dynamic Pipeline Profile picker and schema-driven `pipeline_config.pipeline` settings. */
-export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTabProps) {
-  const selectedProfile =
-    meta.profiles.find((p) => p.name === fields.pipelineProfile) ?? null;
-
+export function PipelineOptionsTab({
+  fields,
+  meta,
+  selectedProfile,
+  onResetToProfile,
+  onPatch,
+}: PipelineOptionsTabProps) {
   const handleProfileChange = (nextProfileName: string) => {
     const nextProfile = meta.profiles.find((p) => p.name === nextProfileName) ?? null;
     const seeded = meta.loaded
@@ -32,14 +37,6 @@ export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTab
       profileTouched: true,
       customizePipeline: false,
       ...seeded,
-    });
-  };
-
-  const handleResetToProfile = () => {
-    if (!meta.loaded) return;
-    onPatch({
-      customizePipeline: false,
-      ...seedPipelineDrafts(selectedProfile, meta.plugins, meta.schema),
     });
   };
 
@@ -75,17 +72,6 @@ export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTab
         )}
       </label>
 
-      {meta.error && (
-        <div className="row-between" style={{ gap: 8 }}>
-          <div style={{ flex: 1 }}>
-            <ErrorBanner message={`Pipeline discovery unavailable: ${meta.error}`} />
-          </div>
-          <button type="button" className="btn btn-sm" onClick={meta.reload}>
-            <RefreshCw size={12} /> Retry
-          </button>
-        </div>
-      )}
-
       {meta.loading && !meta.loaded && (
         <div className="text-xs muted">Loading pipeline settings schema…</div>
       )}
@@ -100,7 +86,7 @@ export function PipelineOptionsTab({ fields, meta, onPatch }: PipelineOptionsTab
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={handleResetToProfile}
+                onClick={onResetToProfile}
                 title="Reset pipeline and plugin settings to the selected profile defaults"
               >
                 <RotateCcw size={12} /> Reset to profile

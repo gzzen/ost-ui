@@ -2,9 +2,9 @@
  * Discovery Dashboard Container (M3.2).
  *
  * Orchestrates live SSE stream controls, consensus answer, dataset chips,
- * iteration filtering (`All Iters` / `Iter N`), and the 6-metric stat strip.
- * Individual sub-views (`M3.2a`–`M3.2f`) are opt-in pluggable renderers passed
- * via `sections` so each feature slice can be introduced independently.
+ * iteration filtering (`All Iterations` / numeric stepper), and the 6-metric
+ * stat strip. Individual sub-views (`M3.2a`–`M3.2f`) are opt-in pluggable
+ * renderers passed via `sections`.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import {
@@ -81,19 +81,65 @@ export interface DiscoveryPanelProps {
   sections?: Partial<Record<DiscoverySectionId, DiscoverySectionSlot>>;
 }
 
-/** Display metadata for the 6 discovery sections in canonical overview order. */
-const SECTION_ORDER: readonly {
+interface DiscoverySectionMeta {
   id: DiscoverySectionId;
   label: string;
   moduleId: string;
   changedKey: KnowledgeChangedKey;
-}[] = [
-  { id: 'summaries', label: 'Summaries', moduleId: 'M3.2a', changedKey: 'iteration_summaries' },
-  { id: 'hypotheses', label: 'Hypotheses', moduleId: 'M3.2b', changedKey: 'hypotheses' },
-  { id: 'findings', label: 'Findings', moduleId: 'M3.2c', changedKey: 'findings' },
-  { id: 'visualizations', label: 'Visualizations', moduleId: 'M3.2e', changedKey: 'visualizations' },
-  { id: 'literature', label: 'Literature', moduleId: 'M3.2d', changedKey: 'literature' },
-  { id: 'actions', label: 'Actions', moduleId: 'M3.2f', changedKey: 'actions' },
+  icon: ReactNode;
+  getCount: (filtered: FilteredKnowledge) => number;
+}
+
+/** Single source of truth for all 6 Discovery sub-views (stat strip, focus headers, and overview order). */
+const DISCOVERY_SECTIONS: readonly DiscoverySectionMeta[] = [
+  {
+    id: 'summaries',
+    label: 'Summaries',
+    moduleId: 'M3.2a',
+    changedKey: 'iteration_summaries',
+    icon: <FileText size={13} />,
+    getCount: (f) => f.summaries.length,
+  },
+  {
+    id: 'hypotheses',
+    label: 'Hypotheses',
+    moduleId: 'M3.2b',
+    changedKey: 'hypotheses',
+    icon: <Lightbulb size={13} />,
+    getCount: (f) => f.hypotheses.length,
+  },
+  {
+    id: 'findings',
+    label: 'Findings',
+    moduleId: 'M3.2c',
+    changedKey: 'findings',
+    icon: <FlaskConical size={13} />,
+    getCount: (f) => f.findings.length,
+  },
+  {
+    id: 'visualizations',
+    label: 'Visualizations',
+    moduleId: 'M3.2e',
+    changedKey: 'visualizations',
+    icon: <BarChart3 size={13} />,
+    getCount: (f) => f.visualizations.length,
+  },
+  {
+    id: 'literature',
+    label: 'Literature',
+    moduleId: 'M3.2d',
+    changedKey: 'literature',
+    icon: <BookOpen size={13} />,
+    getCount: (f) => f.literature.length + f.searches.length,
+  },
+  {
+    id: 'actions',
+    label: 'Actions',
+    moduleId: 'M3.2f',
+    changedKey: 'actions',
+    icon: <Terminal size={13} />,
+    getCount: (f) => f.totalActions,
+  },
 ];
 
 /** Discovery Dashboard container orchestrating live stream bar, iteration filters, stat strip, and opt-in sub-views. */
@@ -140,59 +186,13 @@ export function DiscoveryPanel({
     return <div className="card empty-state">Loading discovery state…</div>;
   }
 
-  const countBySection: Record<DiscoverySectionId, number> = {
-    summaries: filtered.summaries.length,
-    hypotheses: filtered.hypotheses.length,
-    findings: filtered.findings.length,
-    actions: filtered.totalActions,
-    literature: filtered.literature.length + filtered.searches.length,
-    visualizations: filtered.visualizations.length,
-  };
-
-  const statItems: DiscoveryStatItem[] = [
-    {
-      target: 'summaries',
-      label: 'Summaries',
-      count: countBySection.summaries,
-      changedKey: 'iteration_summaries',
-      icon: <FileText size={13} />,
-    },
-    {
-      target: 'hypotheses',
-      label: 'Hypotheses',
-      count: countBySection.hypotheses,
-      changedKey: 'hypotheses',
-      icon: <Lightbulb size={13} />,
-    },
-    {
-      target: 'findings',
-      label: 'Findings',
-      count: countBySection.findings,
-      changedKey: 'findings',
-      icon: <FlaskConical size={13} />,
-    },
-    {
-      target: 'actions',
-      label: 'Actions',
-      count: countBySection.actions,
-      changedKey: 'actions',
-      icon: <Terminal size={13} />,
-    },
-    {
-      target: 'literature',
-      label: 'Literature',
-      count: countBySection.literature,
-      changedKey: 'literature',
-      icon: <BookOpen size={13} />,
-    },
-    {
-      target: 'visualizations',
-      label: 'Visualizations',
-      count: countBySection.visualizations,
-      changedKey: 'visualizations',
-      icon: <BarChart3 size={13} />,
-    },
-  ];
+  const statItems: DiscoveryStatItem[] = DISCOVERY_SECTIONS.map((meta) => ({
+    target: meta.id,
+    label: meta.label,
+    count: meta.getCount(filtered),
+    changedKey: meta.changedKey,
+    icon: meta.icon,
+  }));
 
   const liveAgentStatus = lastKnowledgeUpdate?.agent_status ?? knowledge?.agent_status ?? null;
 
@@ -209,7 +209,11 @@ export function DiscoveryPanel({
     onOpenArtifact,
   });
 
-  const mountedSections = SECTION_ORDER.filter((meta) => Boolean(sections[meta.id]));
+  const mountedSections = DISCOVERY_SECTIONS.filter((meta) => Boolean(sections[meta.id]));
+  const focusedMeta =
+    activeSection === 'all'
+      ? null
+      : (DISCOVERY_SECTIONS.find((m) => m.id === activeSection) ?? null);
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -254,7 +258,7 @@ export function DiscoveryPanel({
           ) : (
             mountedSections.map((meta) => {
               const slot = sections[meta.id]!;
-              const count = countBySection[meta.id];
+              const count = meta.getCount(filtered);
               const heading = slot.overviewTitle
                 ? slot.overviewTitle(filtered)
                 : `${meta.label} (${count})`;
@@ -281,42 +285,40 @@ export function DiscoveryPanel({
           )}
         </div>
       ) : (
-        (() => {
-          const slot = sections[activeSection];
-          const meta = SECTION_ORDER.find((m) => m.id === activeSection);
-          return (
-            <div className="stack" style={{ gap: 12 }}>
-              <div className="row" style={{ gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setActiveSection('all')}
-                >
-                  <ArrowLeft size={13} />
-                  All
-                </button>
-                <span className="section-label" style={{ marginBottom: 0 }}>
-                  {meta?.label ?? activeSection} ({countBySection[activeSection]})
-                </span>
-              </div>
+        <div className="stack" style={{ gap: 12 }}>
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setActiveSection('all')}
+            >
+              <ArrowLeft size={13} />
+              All
+            </button>
+            <span className="section-label" style={{ marginBottom: 0 }}>
+              {focusedMeta?.label ?? activeSection} (
+              {focusedMeta ? focusedMeta.getCount(filtered) : 0})
+            </span>
+          </div>
 
-              {slot ? (
-                slot.render(makeRenderCtx(false))
-              ) : (
-                <div className="card empty-state">
-                  <div>
-                    {meta ? `${meta.label} (${meta.moduleId})` : activeSection} is not mounted yet.
-                  </div>
-                  <p>
-                    {countBySection[activeSection]} item
-                    {countBySection[activeSection] === 1 ? '' : 's'} available in the current
-                    iteration filter.
-                  </p>
-                </div>
-              )}
+          {sections[activeSection] ? (
+            sections[activeSection]!.render(makeRenderCtx(false))
+          ) : (
+            <div className="card empty-state">
+              <div>
+                {focusedMeta
+                  ? `${focusedMeta.label} (${focusedMeta.moduleId})`
+                  : activeSection}{' '}
+                is not mounted yet.
+              </div>
+              <p>
+                {focusedMeta ? focusedMeta.getCount(filtered) : 0} item
+                {focusedMeta && focusedMeta.getCount(filtered) === 1 ? '' : 's'} available in the
+                current iteration filter.
+              </p>
             </div>
-          );
-        })()
+          )}
+        </div>
       )}
     </div>
   );
