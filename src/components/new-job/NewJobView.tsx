@@ -41,9 +41,13 @@ export function NewJobView({ onCreated }: NewJobViewProps) {
   const pipelineMeta = usePipelineMetadata(showAdvanced);
   const seededOnceRef = useRef(false);
 
-  // Seed initial drafts from the default profile as soon as discovery metadata arrives.
+  // Seed initial drafts from the default profile whenever fresh discovery metadata finishes loading.
   useEffect(() => {
-    if (!pipelineMeta.loaded || seededOnceRef.current) return;
+    if (!pipelineMeta.loaded) {
+      seededOnceRef.current = false;
+      return;
+    }
+    if (seededOnceRef.current) return;
     seededOnceRef.current = true;
     setAdvanced((prev) => {
       const profile =
