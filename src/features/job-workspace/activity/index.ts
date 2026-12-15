@@ -5,7 +5,6 @@
 export {
   ActivityCard,
   type ActivityCardProps,
-  type ActivityCardView,
 } from './ActivityCard';
 export {
   ActivityListView,

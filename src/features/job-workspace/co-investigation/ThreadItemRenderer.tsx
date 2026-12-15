@@ -43,7 +43,6 @@ export function ThreadItemRenderer({ item, context }: ThreadItemRendererProps) {
         <ActivityCard
           iteration={item.iteration}
           items={item.items}
-          summary={item.summary}
           isLive={item.isLive}
           liveAgentStatus={item.isLive ? context.liveAgentStatus : null}
           loading={context.activityLoading}
