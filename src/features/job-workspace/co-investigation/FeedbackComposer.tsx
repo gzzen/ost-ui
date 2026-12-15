@@ -12,7 +12,7 @@ import type { FeedbackAction, JobFeedbackResponse } from '@/api/types/pipeline';
 import { ErrorBanner } from '@/components/ui';
 import { useApp } from '@/context/AppContext';
 import { formatCountdown } from './buildTurns';
-import './co-investigation.css';
+import { ThreadCard } from './ThreadCard';
 
 export interface FeedbackComposerProps {
   jobId: string;
@@ -92,8 +92,9 @@ export function FeedbackComposer({
   };
 
   return (
-    <div className="card card-pad stack coinv-composer">
-      <div className="row-between">
+    <ThreadCard
+      className="coinv-composer"
+      kicker={
         <div className="row gap-sm">
           <span className="badge badge-warn">
             <span className="dot dot-warn dot-pulse" />
@@ -108,8 +109,9 @@ export function FeedbackComposer({
             </span>
           )}
         </div>
-
-        {timeoutInfo && (
+      }
+      headerActions={
+        timeoutInfo ? (
           <span
             className="badge badge-neutral"
             title={`If no response arrives before timeout, pipeline applies on_feedback_timeout="${timeoutInfo.policy}"`}
@@ -117,8 +119,9 @@ export function FeedbackComposer({
             <Clock size={11} />
             Auto-{timeoutInfo.policy} in {formatCountdown(timeoutInfo.remainingSec)}
           </span>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
 
       <ErrorBanner message={submitError} onDismiss={() => setSubmitError(null)} />
 
@@ -234,6 +237,6 @@ export function FeedbackComposer({
         Submits <span className="mono">POST /api/v1/jobs/{jobId.slice(0, 8)}…/feedback</span>{' '}
         (requires ownership or <span className="mono">edit</span> share).
       </div>
-    </div>
+    </ThreadCard>
   );
 }

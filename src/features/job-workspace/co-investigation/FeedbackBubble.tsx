@@ -1,11 +1,12 @@
 /**
- * Scientist feedback response bubble rendered beneath a completed turn (M3.1).
+ * Scientist feedback response card rendered as a peer item in the Co-Investigation timeline (M3.1).
+ *
+ * Composes `ThreadCard` with the indented `user` tone and compact spacing.
  */
 import { MessageSquare } from 'lucide-react';
 import type { FeedbackItem } from '@/api/types/knowledge';
-import { formatTimestamp } from '@/utils/format';
 import type { ParsedFeedbackReceived } from '../jobEvents';
-import './co-investigation.css';
+import { ThreadCard } from './ThreadCard';
 
 export interface FeedbackBubbleProps {
   iteration: number;
@@ -29,22 +30,24 @@ export function FeedbackBubble({
         ? 'badge-warn'
         : 'badge-info';
 
-  const timestamp = feedbackEntries[0]?.submitted_at || receivedEvent?.ts;
+  const timestamp = feedbackEntries[0]?.submitted_at || receivedEvent?.ts || null;
 
   return (
-    <div className="coinv-feedback-bubble stack gap-xs">
-      <div className="row-between">
+    <ThreadCard
+      tone="user"
+      indent
+      compact
+      kicker={
         <div className="row gap-xs">
           <MessageSquare size={13} className="muted" />
           <span style={{ fontWeight: 600, fontSize: 12 }}>Scientist Response</span>
           <span className="badge badge-neutral">After Iter {iteration}</span>
           {outcome && <span className={`badge ${outcomeTone}`}>{outcome}</span>}
         </div>
-        {timestamp && (
-          <span className="text-xs subtle mono">{formatTimestamp(timestamp)}</span>
-        )}
-      </div>
-
+      }
+      timestamp={timestamp}
+      timestampFormat="full"
+    >
       {feedbackEntries.length > 0 ? (
         feedbackEntries.map((fb, idx) => (
           <div key={idx} className="text-sm" style={{ whiteSpace: 'pre-wrap' }}>
@@ -58,6 +61,6 @@ export function FeedbackBubble({
             : `Continued via ${outcome || 'default action'} (no additional text guidance).`}
         </div>
       )}
-    </div>
+    </ThreadCard>
   );
 }

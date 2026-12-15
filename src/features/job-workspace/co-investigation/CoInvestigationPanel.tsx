@@ -1,10 +1,10 @@
 /**
  * Co-Investigation Thread & Human Feedback panel (M3.1).
  *
- * Renders the turn-by-turn conversation between the autonomous discovery agent
- * (`IterationTurnCard`) and the scientist (`FeedbackBubble` / `FeedbackComposer`),
- * manages the live feedback timeout countdown, and displays a working indicator
- * between feedback pauses.
+ * Renders the chronological timeline of `ThreadItem` cards via
+ * `ThreadItemRenderer`, pins the interactive `FeedbackComposer` dock when the
+ * job is paused in `awaiting_feedback`, manages the live feedback timeout
+ * countdown, and shows a live working indicator between pauses.
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { JobDetailResponse } from '@/api/types/jobs';
@@ -20,7 +20,8 @@ import {
   parseCoInvestigationEvents,
 } from './buildTurns';
 import { FeedbackComposer } from './FeedbackComposer';
-import { IterationTurnCard } from './IterationTurnCard';
+import { ThreadItemRenderer, type ThreadRenderContext } from './ThreadItemRenderer';
+import { buildThreadItems } from './threadItems';
 
 export interface CoInvestigationPanelProps {
   job: JobDetailResponse;
@@ -64,6 +65,8 @@ export function CoInvestigationPanel({
     [stages, knowledge, parsedEvents],
   );
 
+  const threadItems = useMemo(() => buildThreadItems(turns), [turns]);
+
   const pausedIteration = useMemo<number | null>(() => {
     if (!isAwaitingFeedback) return null;
     if (latestAwaiting) return latestAwaiting.data.iteration;
@@ -92,6 +95,16 @@ export function CoInvestigationPanel({
     onFeedbackSubmitted(res);
   };
 
+  const threadContext: ThreadRenderContext = {
+    jobId: job.id,
+    currentIteration: job.current_iteration,
+    isAwaitingFeedback,
+    isJobActive,
+    pausedIteration,
+    lastSubmittedIteration: lastSubmission?.iteration ?? null,
+    onOpenArtifact,
+  };
+
   return (
     <div className="stack" style={{ gap: 18 }}>
       {lastSubmission && !isAwaitingFeedback && (
@@ -112,7 +125,7 @@ export function CoInvestigationPanel({
         </div>
       )}
 
-      {turns.length === 0 ? (
+      {threadItems.length === 0 ? (
         <div className="card empty-state">
           <div>
             {isJobActive
@@ -128,27 +141,10 @@ export function CoInvestigationPanel({
           </p>
         </div>
       ) : (
-        <div className="stack" style={{ gap: 18 }}>
-          {turns.map((turn) => {
-            const isCurrentPaused = isAwaitingFeedback && turn.iteration === pausedIteration;
-            const hasResponded =
-              turn.feedbackEntries.length > 0 ||
-              turn.receivedEvent != null ||
-              turn.iteration < job.current_iteration ||
-              (lastSubmission != null && lastSubmission.iteration >= turn.iteration) ||
-              !isJobActive;
-
-            return (
-              <IterationTurnCard
-                key={turn.iteration}
-                jobId={job.id}
-                turn={turn}
-                isCurrentPaused={isCurrentPaused}
-                canShowSuggestionsAppendix={hasResponded}
-                onOpenArtifact={onOpenArtifact}
-              />
-            );
-          })}
+        <div className="stack thread-feed">
+          {threadItems.map((item) => (
+            <ThreadItemRenderer key={item.id} item={item} context={threadContext} />
+          ))}
         </div>
       )}
 

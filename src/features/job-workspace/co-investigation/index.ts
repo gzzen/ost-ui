@@ -13,6 +13,22 @@ export {
   type IterationTurnCardProps,
 } from './IterationTurnCard';
 export {
+  ThreadCard,
+  type ThreadCardProps,
+  type ThreadCardTone,
+} from './ThreadCard';
+export {
+  ThreadItemRenderer,
+  type ThreadItemRendererProps,
+  type ThreadRenderContext,
+} from './ThreadItemRenderer';
+export {
+  buildThreadItems,
+  type FeedbackThreadItem,
+  type IterationSummaryThreadItem,
+  type ThreadItem,
+} from './threadItems';
+export {
   buildCoInvestigationTurns,
   confidenceTone,
   formatCountdown,

@@ -1,11 +1,10 @@
 /**
- * Single iteration briefing card in the Co-Investigation Thread (M3.1).
+ * Single iteration briefing card in the Co-Investigation timeline (M3.1).
  *
- * Renders the structured `body_markdown` directly from `iteration_summary` stage
- * metadata / `awaiting_feedback` SSE payloads (with an on-demand `summary.json`
- * artifact fallback when metadata is not yet present), renders inline plots via
- * `InlinePlotCard`, and pairs the agent briefing with the scientist's
- * `FeedbackBubble`.
+ * Composes `ThreadCard` to render structured `body_markdown` directly from
+ * `iteration_summary` stage metadata / `awaiting_feedback` SSE payloads (with
+ * an on-demand `summary.json` artifact fallback when metadata is not yet
+ * present) and inline unembedded plots via `InlinePlotCard`.
  *
  * Suggested Next Steps appendix policy:
  * - While user selection (`FeedbackComposer`) is active on this turn, the gray
@@ -19,11 +18,9 @@ import { ChevronDown, ChevronRight, ExternalLink, FileText } from 'lucide-react'
 import type { IterationSummaryMetadata } from '@/api/types/pipeline';
 import { MarkdownView } from '@/components/MarkdownView';
 import { useArtifact } from '@/hooks/useArtifact';
-import { formatTimeOnly, formatTimestamp } from '@/utils/format';
 import type { TurnData } from './buildTurns';
-import './co-investigation.css';
-import { FeedbackBubble } from './FeedbackBubble';
 import { InlinePlotCard } from './InlinePlotCard';
+import { ThreadCard } from './ThreadCard';
 
 export interface IterationTurnCardProps {
   jobId: string;
@@ -43,7 +40,7 @@ const COUNT_LABELS: ReadonlyArray<readonly [string, string]> = [
   ['visualizations_this_iter', 'plots'],
 ];
 
-/** Renders one iteration's agent briefing, plots, optional collapsible suggestions appendix, and response bubble. */
+/** Renders one iteration's agent briefing, plots, and optional collapsible suggestions appendix. */
 export function IterationTurnCard({
   jobId,
   turn,
@@ -108,105 +105,30 @@ export function IterationTurnCard({
     );
   }, [turn.counts]);
 
-  const timestamp = turn.awaitingEvent?.ts || turn.knowledgeSummary?.created_at;
+  const timestamp = turn.awaitingEvent?.ts || turn.knowledgeSummary?.created_at || null;
   // Hide appendix toggle completely while user selection is active; show only after response is sent.
   const showAppendixControl =
     !isCurrentPaused && canShowSuggestionsAppendix && turn.suggestedNextSteps.length > 0;
 
-  return (
-    <div className="stack gap-md">
-      <div
-        className={`card card-pad stack ${isCurrentPaused ? 'coinv-turn-active' : ''}`}
-        style={{ gap: 12 }}
-      >
-        <div className="row-between" style={{ alignItems: 'flex-start' }}>
-          <div className="stack" style={{ gap: 3, flex: 1 }}>
-            <div className="section-label mb-0">Iteration {turn.iteration}</div>
-            {turn.headline && (
-              <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: '-0.01em' }}>
-                {turn.headline}
-              </div>
-            )}
-          </div>
+  const headerActions = turn.summaryArtifactPath ? (
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm mono"
+      onClick={() => onOpenArtifact(turn.summaryArtifactPath!)}
+      title="Open summary.md in Artifact Explorer"
+    >
+      <FileText size={12} />
+      summary.md
+      <ExternalLink size={11} />
+    </button>
+  ) : undefined;
 
-          <div className="row gap-xs" style={{ flexShrink: 0 }}>
-            {turn.summaryArtifactPath && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm mono"
-                onClick={() => onOpenArtifact(turn.summaryArtifactPath!)}
-                title="Open summary.md in Artifact Explorer"
-              >
-                <FileText size={12} />
-                summary.md
-                <ExternalLink size={11} />
-              </button>
-            )}
-            {timestamp && (
-              <span className="text-xs subtle mono" title={formatTimestamp(timestamp)}>
-                {formatTimeOnly(timestamp)}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {countEntries.length > 0 && (
-          <div className="row gap-xs">
-            {countEntries.map((c) => (
-              <span key={c.label} className="badge badge-neutral">
-                {c.value} {c.label}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Structured `body_markdown` from metadata/SSE/summary.json, or legacy knowledge fallback */}
-        {summaryJsonLoading ? (
-          <div className="text-xs muted">Loading {fallbackJsonPath}…</div>
-        ) : resolvedBodyMarkdown ? (
-          <MarkdownView content={resolvedBodyMarkdown} jobId={jobId} />
-        ) : (
-          <div className="stack gap-md">
-            {summaryJsonError && (
-              <div className="text-xs" style={{ color: 'var(--warn-ink)' }}>
-                Could not fetch {fallbackJsonPath} ({summaryJsonError}); showing fallback summary.
-              </div>
-            )}
-            {turn.knowledgeSummary?.summary ? (
-              <MarkdownView content={turn.knowledgeSummary.summary} jobId={jobId} />
-            ) : turn.awaitingEvent?.data.summary ? (
-              <div className="text-sm">{turn.awaitingEvent.data.summary}</div>
-            ) : (
-              <div className="text-xs muted">
-                Iteration {turn.iteration} completed without a written summary briefing.
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Inline previews for plots not already embedded in `body_markdown` */}
-        {unembeddedPlots.length > 0 && (
-          <div className="stack gap-sm">
-            <div className="section-label mb-0">
-              Iteration Visualizations ({unembeddedPlots.length})
-            </div>
-            <div className="grid-2">
-              {unembeddedPlots.map((viz) => (
-                <InlinePlotCard
-                  key={viz.path}
-                  jobId={jobId}
-                  path={viz.path}
-                  title={viz.title}
-                  onOpenArtifact={onOpenArtifact}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
+  const footer =
+    embeddedPlots.length > 0 || showAppendixControl ? (
+      <div className="stack gap-sm">
         {/* Quick artifact links for plots embedded directly inside `body_markdown` */}
         {embeddedPlots.length > 0 && (
-          <div className="row gap-xs divider-top" style={{ paddingTop: 10 }}>
+          <div className="row gap-xs">
             <span className="text-xs subtle">Plots:</span>
             {embeddedPlots.map((viz) => (
               <button
@@ -222,9 +144,9 @@ export function IterationTurnCard({
           </div>
         )}
 
-        {/* Collapsible gray appendix — hidden by default and hidden entirely while user selection is active */}
+        {/* Collapsible gray appendix — hidden by default and hidden while user selection is active */}
         {showAppendixControl && (
-          <div className="divider-top" style={{ paddingTop: 10 }}>
+          <div>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
@@ -238,10 +160,7 @@ export function IterationTurnCard({
             </button>
 
             {showSuggestions && (
-              <ul
-                className="text-xs muted"
-                style={{ margin: '6px 0 0', paddingLeft: 18 }}
-              >
+              <ul className="text-xs muted" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                 {turn.suggestedNextSteps.map((step, idx) => (
                   <li key={idx} style={{ marginBottom: 3 }}>
                     {step}
@@ -252,12 +171,70 @@ export function IterationTurnCard({
           </div>
         )}
       </div>
+    ) : undefined;
 
-      <FeedbackBubble
-        iteration={turn.iteration}
-        feedbackEntries={turn.feedbackEntries}
-        receivedEvent={turn.receivedEvent}
-      />
-    </div>
+  return (
+    <ThreadCard
+      tone={isCurrentPaused ? 'active' : 'default'}
+      kicker={`Iteration ${turn.iteration}`}
+      title={turn.headline || undefined}
+      headerActions={headerActions}
+      timestamp={timestamp}
+      footer={footer}
+    >
+      {countEntries.length > 0 && (
+        <div className="row gap-xs">
+          {countEntries.map((c) => (
+            <span key={c.label} className="badge badge-neutral">
+              {c.value} {c.label}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Structured `body_markdown` from metadata/SSE/summary.json, or legacy knowledge fallback */}
+      {summaryJsonLoading ? (
+        <div className="text-xs muted">Loading {fallbackJsonPath}…</div>
+      ) : resolvedBodyMarkdown ? (
+        <MarkdownView content={resolvedBodyMarkdown} jobId={jobId} />
+      ) : (
+        <div className="stack gap-md">
+          {summaryJsonError && (
+            <div className="text-xs" style={{ color: 'var(--warn-ink)' }}>
+              Could not fetch {fallbackJsonPath} ({summaryJsonError}); showing fallback summary.
+            </div>
+          )}
+          {turn.knowledgeSummary?.summary ? (
+            <MarkdownView content={turn.knowledgeSummary.summary} jobId={jobId} />
+          ) : turn.awaitingEvent?.data.summary ? (
+            <div className="text-sm">{turn.awaitingEvent.data.summary}</div>
+          ) : (
+            <div className="text-xs muted">
+              Iteration {turn.iteration} completed without a written summary briefing.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Inline previews for plots not already embedded in `body_markdown` */}
+      {unembeddedPlots.length > 0 && (
+        <div className="stack gap-sm">
+          <div className="section-label mb-0">
+            Iteration Visualizations ({unembeddedPlots.length})
+          </div>
+          <div className="grid-2">
+            {unembeddedPlots.map((viz) => (
+              <InlinePlotCard
+                key={viz.path}
+                jobId={jobId}
+                path={viz.path}
+                title={viz.title}
+                onOpenArtifact={onOpenArtifact}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </ThreadCard>
   );
 }
