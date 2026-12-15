@@ -53,6 +53,7 @@ export function CoInvestigationPanel({
 
   const isAwaitingFeedback = job.status === 'awaiting_feedback';
   const isJobActive = isActiveStatus(job.status);
+  const isRunningIteration = job.status === 'running';
 
   const parsedEvents = useMemo(() => parseCoInvestigationEvents(events), [events]);
   const { latestAwaiting } = parsedEvents;
@@ -71,6 +72,7 @@ export function CoInvestigationPanel({
     events,
     actionCounts: knowledge?.action_counts,
     actionsSignal,
+    isLive: isRunningIteration,
     outputChars: ACTIVITY_OUTPUT_CHARS,
     pageSize: 200,
     followLatest: true,
@@ -89,8 +91,7 @@ export function CoInvestigationPanel({
         events,
         actionCounts: knowledge?.action_counts,
         currentIteration: job.current_iteration,
-        isJobActive,
-        isAwaitingFeedback,
+        isRunningIteration,
       }),
     [
       turns,
@@ -98,8 +99,7 @@ export function CoInvestigationPanel({
       events,
       knowledge?.action_counts,
       job.current_iteration,
-      isJobActive,
-      isAwaitingFeedback,
+      isRunningIteration,
     ],
   );
 

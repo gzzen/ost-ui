@@ -20,6 +20,8 @@ export interface UseJobStatusPollingOptions {
   jobRef: RefObject<JobDetailResponse | null>;
   onStatusPatch: (status: JobStatusResponse) => void;
   onTransition: () => void;
+  /** Optional callback fired on non-transition polls so active views stay fresh when SSE is offline. */
+  onPollTick?: () => void;
 }
 
 const POLL_INTERVAL_MS = 4000;
@@ -33,6 +35,7 @@ export function useJobStatusPolling({
   jobRef,
   onStatusPatch,
   onTransition,
+  onPollTick,
 }: UseJobStatusPollingOptions): void {
   const { client } = useApp();
 
@@ -53,6 +56,8 @@ export function useJobStatusPolling({
         onStatusPatch(s);
         if (transitioned) {
           onTransition();
+        } else {
+          onPollTick?.();
         }
       } catch {
         // Ignore transient polling failures; next tick or SSE reconnect will recover.
@@ -69,5 +74,6 @@ export function useJobStatusPolling({
     jobRef,
     onStatusPatch,
     onTransition,
+    onPollTick,
   ]);
 }

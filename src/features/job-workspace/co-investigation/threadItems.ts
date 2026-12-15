@@ -82,8 +82,8 @@ export interface BuildThreadItemsInput {
   events: readonly JobEvent[];
   actionCounts?: Record<string, Record<string, number>>;
   currentIteration: number;
-  isJobActive: boolean;
-  isAwaitingFeedback: boolean;
+  /** True only while the agent is actively executing discovery steps (`job.status === 'running'`). */
+  isRunningIteration: boolean;
 }
 
 /**
@@ -101,15 +101,18 @@ export function buildThreadItems({
   events,
   actionCounts,
   currentIteration,
-  isJobActive,
-  isAwaitingFeedback,
+  isRunningIteration,
 }: BuildThreadItemsInput): ThreadItem[] {
   const turnByIter = new Map<number, TurnData>();
   const iterSet = new Set<number>();
+  let latestCompletedIter = 0;
 
   for (const turn of turns) {
     turnByIter.set(turn.iteration, turn);
     iterSet.add(turn.iteration);
+    if (turn.stage || turn.knowledgeSummary || turn.awaitingEvent) {
+      latestCompletedIter = Math.max(latestCompletedIter, turn.iteration);
+    }
   }
   for (const act of actions) {
     if (act.iteration >= 1) iterSet.add(act.iteration);
@@ -123,8 +126,14 @@ export function buildThreadItems({
     const total = Object.values(perType || {}).reduce((sum, c) => sum + c, 0);
     if (Number.isInteger(n) && n >= 1 && total > 0) iterSet.add(n);
   }
-  if (isJobActive && !isAwaitingFeedback && currentIteration >= 1) {
-    iterSet.add(currentIteration);
+
+  // Handle `current_iteration === 0` at start of Iteration 1 or lagging `current_iteration`
+  // immediately after Continue starts Iteration N+1.
+  const activeIteration = isRunningIteration
+    ? Math.max(1, currentIteration, latestCompletedIter + 1)
+    : null;
+  if (activeIteration != null) {
+    iterSet.add(activeIteration);
   }
 
   const sortedIters = Array.from(iterSet).sort((a, b) => a - b);
@@ -137,8 +146,7 @@ export function buildThreadItems({
     const hasTurnSummary = Boolean(
       turn && (turn.stage || turn.knowledgeSummary || turn.awaitingEvent),
     );
-    const isLive =
-      isJobActive && !isAwaitingFeedback && iter === currentIteration && !hasTurnSummary;
+    const isLive = activeIteration != null && iter === activeIteration && !hasTurnSummary;
 
     if (iterActivityItems.length > 0 || iterActivitySummary.totalActions > 0 || isLive) {
       items.push({

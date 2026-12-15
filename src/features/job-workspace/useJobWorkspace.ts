@@ -5,7 +5,7 @@
  * `useJobStatusPolling` (4s fallback when SSE is inactive), and `useJobActions`
  * (cancel, visibility, report/ZIP downloads) into a single workspace contract.
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { JobDetailResponse, JobStatusResponse } from '@/api/types/jobs';
 import type { JobKnowledgeResponse, KnowledgeUpdatedEvent } from '@/api/types/knowledge';
 import type {
@@ -86,6 +86,11 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
     setError,
   } = snapshots;
 
+  const lastActionCountRef = useRef<number>(-1);
+  useEffect(() => {
+    lastActionCountRef.current = -1;
+  }, [jobId]);
+
   const handleKnowledgeUpdated = useCallback(
     (update: KnowledgeUpdatedEvent) => {
       const prevStatus = jobRef.current?.status;
@@ -118,10 +123,16 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
           : prev,
       );
 
-      if (update.changed.some((key) => KNOWLEDGE_REFETCH_KEYS.has(key))) {
+      const hasKnowledgeDelta = update.changed.some((key) => KNOWLEDGE_REFETCH_KEYS.has(key));
+      const actionCountChanged = update.counts.actions !== lastActionCountRef.current;
+      lastActionCountRef.current = update.counts.actions;
+
+      if (hasKnowledgeDelta) {
         void loadKnowledge();
       }
-      if (update.changed.includes('actions')) {
+      // Refetch actions whenever actions count changes, `actions` is flagged, or any knowledge
+      // artifact changes (hypotheses/findings/plots/literature are produced by actions).
+      if (hasKnowledgeDelta || actionCountChanged || update.changed.includes('actions')) {
         bumpActionsSignal();
       }
     },
@@ -162,6 +173,11 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
     void refreshAll();
   }, [refreshAll]);
 
+  const handlePollTick = useCallback(() => {
+    void loadKnowledge();
+    bumpActionsSignal();
+  }, [loadKnowledge, bumpActionsSignal]);
+
   useJobStatusPolling({
     jobId,
     jobStatus: job?.status ?? null,
@@ -170,6 +186,7 @@ export function useJobWorkspace(jobId: string): JobWorkspaceState {
     jobRef,
     onStatusPatch: handleStatusPatch,
     onTransition: handlePollTransition,
+    onPollTick: handlePollTick,
   });
 
   const handleVisibilityUpdated = useCallback(

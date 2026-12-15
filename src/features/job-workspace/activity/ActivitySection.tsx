@@ -82,6 +82,7 @@ export function ActivitySection({
     events,
     actionCounts,
     actionsSignal,
+    isLive,
     actionType: sourceFilter === 'events' ? '' : actionType,
     sourceFilter,
     includeRawEvents,
