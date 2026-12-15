@@ -5,6 +5,7 @@
  * shared workspace context (`ThreadRenderContext`).
  */
 import { ActivityCard } from '../activity';
+import { ReviewCard } from '../review';
 import { CompletionReadinessCard } from './CompletionReadinessCard';
 import { FeedbackBubble } from './FeedbackBubble';
 import { IterationTurnCard } from './IterationTurnCard';
@@ -103,6 +104,15 @@ export function ThreadItemRenderer({ item, context }: ThreadItemRendererProps) {
           iteration={item.iteration}
           feedbackEntries={item.feedbackEntries}
           receivedEvent={item.receivedEvent}
+        />
+      );
+
+    case 'review':
+      return (
+        <ReviewCard
+          jobId={context.jobId}
+          review={item.review}
+          onOpenArtifact={context.onOpenArtifact}
         />
       );
 

@@ -11,6 +11,7 @@ import { CoInvestigationPanel } from './co-investigation';
 import { DiscoveryPanel, type DiscoverySectionId, type DiscoverySectionSlot } from './discovery';
 import type { JobWorkspaceTabContext } from './JobDetailView';
 import type { JobTabDefinition } from './JobTabHost';
+import { extractReviewStages, ReviewsPanel, summarizeReviews } from './review';
 
 /** Mounted Discovery sub-views (M3.2a–M3.2f) plugged into `DiscoveryPanel`. */
 const DISCOVERY_SECTIONS_SLOTS: Partial<Record<DiscoverySectionId, DiscoverySectionSlot>> = {
@@ -89,6 +90,23 @@ export function buildJobTabs({
         onResumeStream={eventStream.resume}
         onOpenArtifact={openArtifactInExplorer}
         sections={DISCOVERY_SECTIONS_SLOTS}
+      />
+    ),
+  });
+
+  const reviewSummary = summarizeReviews(extractReviewStages(stages));
+
+  tabs.push({
+    id: 'reviews',
+    label: 'Reviews',
+    count: workspace.reviewStagesCount,
+    dotTone: reviewSummary.hasNeedsRevision ? 'warn' : undefined,
+    render: () => (
+      <ReviewsPanel
+        jobId={job.id}
+        stages={stages}
+        stagesError={workspace.stagesError}
+        onOpenArtifact={openArtifactInExplorer}
       />
     ),
   });

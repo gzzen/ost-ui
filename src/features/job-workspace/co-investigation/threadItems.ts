@@ -6,7 +6,7 @@
  * discriminated union (`ThreadItem[]`).
  */
 import type { AnalysisActionItem, FeedbackItem } from '@/api/types/knowledge';
-import type { JobEvent } from '@/api/types/pipeline';
+import type { JobEvent, JobStagesResponse } from '@/api/types/pipeline';
 import {
   buildActivityItems,
   extractEventIteration,
@@ -15,6 +15,7 @@ import {
   type ActivitySummary,
 } from '../activity/activityModel';
 import type { ParsedFeedbackReceived } from '../jobEvents';
+import { extractReviewStages, type ParsedReviewStage } from '../review/reviewModel';
 import type { TurnData } from './buildTurns';
 
 /** Per-iteration unified activity card (actions + SSE lifecycle events). */
@@ -61,6 +62,15 @@ export interface FeedbackThreadItem {
   receivedEvent: ParsedFeedbackReceived | null;
 }
 
+/** Pipeline review or lifecycle stage card (e.g. `before_report`, `after_report`, revision rounds). */
+export interface ReviewThreadItem {
+  kind: 'review';
+  id: string;
+  revisionRound: number;
+  ts: string | null;
+  review: ParsedReviewStage;
+}
+
 /**
  * Discriminated union of all cards rendered in the Co-Investigation timeline.
  *
@@ -73,11 +83,13 @@ export type ThreadItem =
   | ActivityThreadItem
   | IterationSummaryThreadItem
   | CompletionReadinessThreadItem
-  | FeedbackThreadItem;
+  | FeedbackThreadItem
+  | ReviewThreadItem;
 
 /** Inputs required to assemble the chronological `ThreadItem[]` feed. */
 export interface BuildThreadItemsInput {
   turns: readonly TurnData[];
+  stages?: JobStagesResponse | null;
   actions: readonly AnalysisActionItem[];
   events: readonly JobEvent[];
   actionCounts?: Record<string, Record<string, number>>;
@@ -97,6 +109,7 @@ export interface BuildThreadItemsInput {
  */
 export function buildThreadItems({
   turns,
+  stages = null,
   actions,
   events,
   actionCounts,
@@ -136,8 +149,26 @@ export function buildThreadItems({
     iterSet.add(activeIteration);
   }
 
+  const allReviews = extractReviewStages(stages);
+  const preDiscoveryReviews = allReviews.filter(
+    (r) => r.stage.revision_round === 0 && r.stage.hook === 'on_job_start',
+  );
+  const postDiscoveryReviews = allReviews.filter(
+    (r) => !(r.stage.revision_round === 0 && r.stage.hook === 'on_job_start'),
+  );
+
   const sortedIters = Array.from(iterSet).sort((a, b) => a - b);
   const items: ThreadItem[] = [];
+
+  preDiscoveryReviews.forEach((review, idx) => {
+    items.push({
+      kind: 'review',
+      id: `review-start-${review.stage.plugin_name}-${idx}`,
+      revisionRound: review.stage.revision_round,
+      ts: null,
+      review,
+    });
+  });
 
   for (const iter of sortedIters) {
     const turn = turnByIter.get(iter) ?? null;
@@ -202,6 +233,16 @@ export function buildThreadItems({
       });
     }
   }
+
+  postDiscoveryReviews.forEach((review, idx) => {
+    items.push({
+      kind: 'review',
+      id: `review-r${review.stage.revision_round}-${review.stage.plugin_name}-${review.stage.hook ?? 'stage'}-${idx}`,
+      revisionRound: review.stage.revision_round,
+      ts: null,
+      review,
+    });
+  });
 
   return items;
 }

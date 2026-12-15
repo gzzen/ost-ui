@@ -35,6 +35,7 @@ export {
   type CompletionReadinessThreadItem,
   type FeedbackThreadItem,
   type IterationSummaryThreadItem,
+  type ReviewThreadItem,
   type ThreadItem,
 } from './threadItems';
 export {

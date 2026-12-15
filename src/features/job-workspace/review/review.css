@@ -1,0 +1,45 @@
+/**
+ * Co-located styles for `ReviewCard`, `StageArtifactPreview`, and `ReviewsPanel`.
+ */
+.review-issue-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.review-issue-list {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.review-issue-list li {
+  margin-bottom: 4px;
+}
+
+.review-issue-list li:last-child {
+  margin-bottom: 0;
+}
+
+.review-artifact-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.review-artifact-header {
+  padding: 6px 10px;
+}
+
+.review-artifact-body {
+  border-top: 1px solid var(--border);
+  padding: 14px 16px;
+  background: var(--surface);
+}
+
+.review-artifact-img {
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  display: block;
+}

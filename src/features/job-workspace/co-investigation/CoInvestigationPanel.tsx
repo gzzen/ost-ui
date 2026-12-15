@@ -87,6 +87,7 @@ export function CoInvestigationPanel({
     () =>
       buildThreadItems({
         turns,
+        stages,
         actions: activitySource.actions,
         events,
         actionCounts: knowledge?.action_counts,
@@ -95,6 +96,7 @@ export function CoInvestigationPanel({
       }),
     [
       turns,
+      stages,
       activitySource.actions,
       events,
       knowledge?.action_counts,
