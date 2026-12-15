@@ -12,7 +12,7 @@ import type {
   KnowledgeChangedKey,
   KnowledgeUpdatedEvent,
 } from '@/api/types/knowledge';
-import type { StageResult } from '@/api/types/pipeline';
+import type { JobEvent, StageResult } from '@/api/types/pipeline';
 import { ErrorBanner } from '@/components/ui';
 import type { EventStreamStatus } from '@/hooks/useJobEventStream';
 import { DiscoveryOverviewMeta } from './DiscoveryOverviewMeta';
@@ -40,6 +40,8 @@ export interface DiscoveryPanelProps {
   knowledgeLoading: boolean;
   knowledgeError: string | null;
   iterationSummaryStages: readonly StageResult[];
+  /** Live SSE event stream frames shared with unified activity sub-views. */
+  events?: readonly JobEvent[];
   streamState: EventStreamStatus;
   lastKnowledgeUpdate: KnowledgeUpdatedEvent | null;
   actionsSignal: number;
@@ -59,6 +61,7 @@ export function DiscoveryPanel({
   knowledgeLoading,
   knowledgeError,
   iterationSummaryStages,
+  events = [],
   streamState,
   lastKnowledgeUpdate,
   actionsSignal,
@@ -111,6 +114,7 @@ export function DiscoveryPanel({
     knowledge,
     filtered,
     pluginStagesByIter,
+    events,
     selectedIteration,
     actionsSignal,
     isJobActive,

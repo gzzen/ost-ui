@@ -30,6 +30,8 @@ export {
 } from './ThreadItemRenderer';
 export {
   buildThreadItems,
+  type ActivityThreadItem,
+  type BuildThreadItemsInput,
   type CompletionReadinessThreadItem,
   type FeedbackThreadItem,
   type IterationSummaryThreadItem,

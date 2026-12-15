@@ -4,6 +4,7 @@
  * Maps each `ThreadItem` variant to its concrete card component while passing
  * shared workspace context (`ThreadRenderContext`).
  */
+import { ActivityCard } from '../activity';
 import { CompletionReadinessCard } from './CompletionReadinessCard';
 import { FeedbackBubble } from './FeedbackBubble';
 import { IterationTurnCard } from './IterationTurnCard';
@@ -17,6 +18,9 @@ export interface ThreadRenderContext {
   isJobActive: boolean;
   pausedIteration: number | null;
   lastSubmittedIteration: number | null;
+  liveAgentStatus: string | null;
+  activityLoading: boolean;
+  activityOutputChars: number;
   onOpenArtifact: (relPath: string) => void;
 }
 
@@ -34,6 +38,20 @@ function assertNeverItem(item: never): null {
 /** Renders the appropriate card component for a single `ThreadItem`. */
 export function ThreadItemRenderer({ item, context }: ThreadItemRendererProps) {
   switch (item.kind) {
+    case 'activity':
+      return (
+        <ActivityCard
+          iteration={item.iteration}
+          items={item.items}
+          summary={item.summary}
+          isLive={item.isLive}
+          liveAgentStatus={item.isLive ? context.liveAgentStatus : null}
+          loading={context.activityLoading}
+          outputChars={context.activityOutputChars}
+          onOpenArtifact={context.onOpenArtifact}
+        />
+      );
+
     case 'iteration_summary': {
       const { turn } = item;
       const hasResponded =

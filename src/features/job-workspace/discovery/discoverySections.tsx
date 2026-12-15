@@ -18,7 +18,7 @@ import type {
   JobKnowledgeResponse,
   KnowledgeChangedKey,
 } from '@/api/types/knowledge';
-import type { StageResult } from '@/api/types/pipeline';
+import type { JobEvent, StageResult } from '@/api/types/pipeline';
 import type { DiscoverySectionId } from './DiscoveryToolbar';
 import type { FilteredKnowledge } from './filterKnowledge';
 
@@ -28,6 +28,7 @@ export interface DiscoverySectionRenderContext {
   knowledge: JobKnowledgeResponse | null;
   filtered: FilteredKnowledge;
   pluginStagesByIter: ReadonlyMap<number, StageResult>;
+  events: readonly JobEvent[];
   selectedIteration: number | null;
   actionsSignal: number;
   isJobActive: boolean;

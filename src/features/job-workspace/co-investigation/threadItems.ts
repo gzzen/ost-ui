@@ -1,14 +1,33 @@
 /**
  * Chronological timeline item model for the Co-Investigation feed (M3.1).
  *
- * Flattens per-iteration turns and scientist responses into a single
- * discriminated union (`ThreadItem[]`) so future feed cards (e.g. `review`,
- * `action`, `report_version`, `approval_gate`) can interleave naturally without
- * nesting inside `IterationTurnCard`.
+ * Interleaves per-iteration activity cards, iteration summary briefings,
+ * completion readiness cards, and scientist feedback bubbles into a single
+ * discriminated union (`ThreadItem[]`).
  */
-import type { FeedbackItem } from '@/api/types/knowledge';
+import type { AnalysisActionItem, FeedbackItem } from '@/api/types/knowledge';
+import type { JobEvent } from '@/api/types/pipeline';
+import {
+  buildActivityItems,
+  extractEventIteration,
+  summarizeActivity,
+  type ActivityItem,
+  type ActivitySummary,
+} from '../activity/activityModel';
 import type { ParsedFeedbackReceived } from '../jobEvents';
 import type { TurnData } from './buildTurns';
+
+/** Per-iteration unified activity card (actions + SSE lifecycle events). */
+export interface ActivityThreadItem {
+  kind: 'activity';
+  id: string;
+  iteration: number;
+  ts: string | null;
+  items: ActivityItem[];
+  summary: ActivitySummary;
+  /** True while the agent is actively executing inside this iteration (defaults card to All view). */
+  isLive: boolean;
+}
 
 /** Agent briefing card emitted at the end of an investigation iteration. */
 export interface IterationSummaryThreadItem {
@@ -43,7 +62,7 @@ export interface FeedbackThreadItem {
 }
 
 /**
- * Discriminated union of all historical cards rendered in the Co-Investigation timeline.
+ * Discriminated union of all cards rendered in the Co-Investigation timeline.
  *
  * Adding a new card type requires three steps:
  * 1. Add a union member here.
@@ -51,20 +70,90 @@ export interface FeedbackThreadItem {
  * 3. Add a matching `case` in `ThreadItemRenderer.tsx`.
  */
 export type ThreadItem =
+  | ActivityThreadItem
   | IterationSummaryThreadItem
   | CompletionReadinessThreadItem
   | FeedbackThreadItem;
 
+/** Inputs required to assemble the chronological `ThreadItem[]` feed. */
+export interface BuildThreadItemsInput {
+  turns: readonly TurnData[];
+  actions: readonly AnalysisActionItem[];
+  events: readonly JobEvent[];
+  actionCounts?: Record<string, Record<string, number>>;
+  currentIteration: number;
+  isJobActive: boolean;
+  isAwaitingFeedback: boolean;
+}
+
 /**
- * Flattens sorted `TurnData[]` into an ordered list of peer `ThreadItem` entries.
+ * Assembles an ordered list of peer `ThreadItem` entries across all known iterations.
  *
- * Each iteration emits an `iteration_summary` item followed (when a response or
- * timeout outcome exists) by a peer `feedback` item.
+ * Chronological order within each iteration:
+ * 1. `activity` (live stream while running, auto-collapses to summary once iteration advances)
+ * 2. `iteration_summary`
+ * 3. `completion_readiness` (shown standalone while paused, collapses into turn footer after response)
+ * 4. `feedback` (scientist response bubble)
  */
-export function buildThreadItems(turns: readonly TurnData[]): ThreadItem[] {
-  const items: ThreadItem[] = [];
+export function buildThreadItems({
+  turns,
+  actions,
+  events,
+  actionCounts,
+  currentIteration,
+  isJobActive,
+  isAwaitingFeedback,
+}: BuildThreadItemsInput): ThreadItem[] {
+  const turnByIter = new Map<number, TurnData>();
+  const iterSet = new Set<number>();
 
   for (const turn of turns) {
+    turnByIter.set(turn.iteration, turn);
+    iterSet.add(turn.iteration);
+  }
+  for (const act of actions) {
+    if (act.iteration >= 1) iterSet.add(act.iteration);
+  }
+  for (const evt of events) {
+    const it = extractEventIteration(evt);
+    if (it != null) iterSet.add(it);
+  }
+  for (const [iterKey, perType] of Object.entries(actionCounts || {})) {
+    const n = Number(iterKey);
+    const total = Object.values(perType || {}).reduce((sum, c) => sum + c, 0);
+    if (Number.isInteger(n) && n >= 1 && total > 0) iterSet.add(n);
+  }
+  if (isJobActive && !isAwaitingFeedback && currentIteration >= 1) {
+    iterSet.add(currentIteration);
+  }
+
+  const sortedIters = Array.from(iterSet).sort((a, b) => a - b);
+  const items: ThreadItem[] = [];
+
+  for (const iter of sortedIters) {
+    const turn = turnByIter.get(iter) ?? null;
+    const iterActivityItems = buildActivityItems(actions, events, { iteration: iter });
+    const iterActivitySummary = summarizeActivity(iterActivityItems, actionCounts, iter);
+    const hasTurnSummary = Boolean(
+      turn && (turn.stage || turn.knowledgeSummary || turn.awaitingEvent),
+    );
+    const isLive =
+      isJobActive && !isAwaitingFeedback && iter === currentIteration && !hasTurnSummary;
+
+    if (iterActivityItems.length > 0 || iterActivitySummary.totalActions > 0 || isLive) {
+      items.push({
+        kind: 'activity',
+        id: `activity-${iter}`,
+        iteration: iter,
+        ts: iterActivityItems[0]?.ts ?? null,
+        items: iterActivityItems,
+        summary: iterActivitySummary,
+        isLive,
+      });
+    }
+
+    if (!turn) continue;
+
     const turnTs = turn.awaitingEvent?.ts ?? turn.knowledgeSummary?.created_at ?? null;
     const hasResponse = turn.feedbackEntries.length > 0 || turn.receivedEvent !== null;
 

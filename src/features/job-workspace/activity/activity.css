@@ -1,0 +1,78 @@
+/**
+ * Co-located styles for the unified Activity Stream (`ActivityRow`,
+ * `ActivitySummaryView`, `ActivityListView`, `ActivityCard`, `ActivitySection`).
+ */
+.activity-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-list-scroll {
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.activity-row {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.activity-row:last-child {
+  border-bottom: none;
+}
+
+.activity-row-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.activity-row-clickable {
+  cursor: pointer;
+}
+
+.activity-row-clickable:hover {
+  background: var(--surface-hover);
+}
+
+.activity-row-summary {
+  color: var(--ink);
+  flex: 1;
+  min-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-row-indent {
+  margin-top: 8px;
+  padding-left: 22px;
+}
+
+.activity-code-scroll {
+  margin-top: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.activity-summary-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activity-latest-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-secondary);
+  min-width: 0;
+}
+
+.activity-latest-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

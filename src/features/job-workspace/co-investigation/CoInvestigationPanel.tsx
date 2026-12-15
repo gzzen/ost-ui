@@ -15,6 +15,7 @@ import type {
   JobStagesResponse,
 } from '@/api/types/pipeline';
 import { isActiveStatus } from '@/utils/status';
+import { useActivitySource } from '../activity';
 import {
   buildCoInvestigationTurns,
   parseCoInvestigationEvents,
@@ -23,11 +24,14 @@ import { FeedbackComposer } from './FeedbackComposer';
 import { ThreadItemRenderer, type ThreadRenderContext } from './ThreadItemRenderer';
 import { buildThreadItems } from './threadItems';
 
+const ACTIVITY_OUTPUT_CHARS = 2000;
+
 export interface CoInvestigationPanelProps {
   job: JobDetailResponse;
   stages: JobStagesResponse | null;
   knowledge: JobKnowledgeResponse | null;
   events: readonly JobEvent[];
+  actionsSignal: number;
   liveAgentStatus: string | null;
   onFeedbackSubmitted: (res: JobFeedbackResponse) => void;
   onOpenArtifact: (relPath: string) => void;
@@ -39,6 +43,7 @@ export function CoInvestigationPanel({
   stages,
   knowledge,
   events,
+  actionsSignal,
   liveAgentStatus,
   onFeedbackSubmitted,
   onOpenArtifact,
@@ -60,12 +65,48 @@ export function CoInvestigationPanel({
     return () => window.clearInterval(id);
   }, [isAwaitingFeedback, latestAwaiting?.data.timeout_seconds, latestAwaiting?.ts]);
 
+  const activitySource = useActivitySource({
+    jobId: job.id,
+    iteration: null,
+    events,
+    actionCounts: knowledge?.action_counts,
+    actionsSignal,
+    outputChars: ACTIVITY_OUTPUT_CHARS,
+    pageSize: 200,
+    followLatest: true,
+  });
+
   const turns = useMemo(
     () => buildCoInvestigationTurns(stages, knowledge, parsedEvents),
     [stages, knowledge, parsedEvents],
   );
 
-  const threadItems = useMemo(() => buildThreadItems(turns), [turns]);
+  const threadItems = useMemo(
+    () =>
+      buildThreadItems({
+        turns,
+        actions: activitySource.actions,
+        events,
+        actionCounts: knowledge?.action_counts,
+        currentIteration: job.current_iteration,
+        isJobActive,
+        isAwaitingFeedback,
+      }),
+    [
+      turns,
+      activitySource.actions,
+      events,
+      knowledge?.action_counts,
+      job.current_iteration,
+      isJobActive,
+      isAwaitingFeedback,
+    ],
+  );
+
+  const hasLiveActivityCard = useMemo(
+    () => threadItems.some((item) => item.kind === 'activity' && item.isLive),
+    [threadItems],
+  );
 
   const pausedIteration = useMemo<number | null>(() => {
     if (!isAwaitingFeedback) return null;
@@ -102,6 +143,9 @@ export function CoInvestigationPanel({
     isJobActive,
     pausedIteration,
     lastSubmittedIteration: lastSubmission?.iteration ?? null,
+    liveAgentStatus,
+    activityLoading: activitySource.loading,
+    activityOutputChars: ACTIVITY_OUTPUT_CHARS,
     onOpenArtifact,
   };
 
@@ -160,7 +204,7 @@ export function CoInvestigationPanel({
         />
       )}
 
-      {!isAwaitingFeedback && isJobActive && (
+      {!isAwaitingFeedback && isJobActive && !hasLiveActivityCard && (
         <div className="card card-pad row-between" style={{ padding: '12px 16px' }}>
           <div className="row gap-sm">
             <span className="dot dot-ok dot-pulse" />

@@ -6,10 +6,16 @@
  * requires modifying `App.tsx` or `JobDetailView.tsx`.
  */
 import { isActiveStatus } from '@/utils/status';
+import { createActionsSectionSlot } from './activity';
 import { CoInvestigationPanel } from './co-investigation';
-import { DiscoveryPanel } from './discovery';
+import { DiscoveryPanel, type DiscoverySectionId, type DiscoverySectionSlot } from './discovery';
 import type { JobWorkspaceTabContext } from './JobDetailView';
 import type { JobTabDefinition } from './JobTabHost';
+
+/** Mounted Discovery sub-views (M3.2a–M3.2f) plugged into `DiscoveryPanel`. */
+const DISCOVERY_SECTIONS_SLOTS: Partial<Record<DiscoverySectionId, DiscoverySectionSlot>> = {
+  actions: createActionsSectionSlot(),
+};
 
 /** Builds the ordered list of workspace tabs currently opted into the app. */
 export function buildJobTabs({
@@ -46,6 +52,7 @@ export function buildJobTabs({
           stages={stages}
           knowledge={knowledge}
           events={eventStream.events}
+          actionsSignal={workspace.actionsSignal}
           liveAgentStatus={workspace.liveAgentStatus}
           onFeedbackSubmitted={workspace.handleFeedbackSubmitted}
           onOpenArtifact={openArtifactInExplorer}
@@ -72,6 +79,7 @@ export function buildJobTabs({
         knowledgeLoading={workspace.knowledgeLoading}
         knowledgeError={workspace.knowledgeError}
         iterationSummaryStages={workspace.iterSummaryStages}
+        events={eventStream.events}
         streamState={eventStream.streamState}
         lastKnowledgeUpdate={eventStream.lastKnowledgeUpdate}
         actionsSignal={workspace.actionsSignal}
@@ -80,6 +88,7 @@ export function buildJobTabs({
         onPauseStream={eventStream.pause}
         onResumeStream={eventStream.resume}
         onOpenArtifact={openArtifactInExplorer}
+        sections={DISCOVERY_SECTIONS_SLOTS}
       />
     ),
   });
