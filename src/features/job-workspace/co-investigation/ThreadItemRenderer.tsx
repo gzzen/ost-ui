@@ -4,6 +4,7 @@
  * Maps each `ThreadItem` variant to its concrete card component while passing
  * shared workspace context (`ThreadRenderContext`).
  */
+import { CompletionReadinessCard } from './CompletionReadinessCard';
 import { FeedbackBubble } from './FeedbackBubble';
 import { IterationTurnCard } from './IterationTurnCard';
 import type { ThreadItem } from './threadItems';
@@ -35,8 +36,6 @@ export function ThreadItemRenderer({ item, context }: ThreadItemRendererProps) {
   switch (item.kind) {
     case 'iteration_summary': {
       const { turn } = item;
-      const isCurrentPaused =
-        context.isAwaitingFeedback && turn.iteration === context.pausedIteration;
       const hasResponded =
         turn.feedbackEntries.length > 0 ||
         turn.receivedEvent != null ||
@@ -44,14 +43,39 @@ export function ThreadItemRenderer({ item, context }: ThreadItemRendererProps) {
         (context.lastSubmittedIteration != null &&
           context.lastSubmittedIteration >= turn.iteration) ||
         !context.isJobActive;
+      const isActivePause =
+        context.isAwaitingFeedback && turn.iteration === context.pausedIteration && !hasResponded;
 
       return (
         <IterationTurnCard
           jobId={context.jobId}
           turn={turn}
-          isCurrentPaused={isCurrentPaused}
-          canShowSuggestionsAppendix={hasResponded}
+          isCurrentPaused={isActivePause}
+          canShowAppendices={hasResponded}
           onOpenArtifact={context.onOpenArtifact}
+        />
+      );
+    }
+
+    case 'completion_readiness': {
+      // Mutually exclusive with `IterationTurnCard`'s collapsed readiness appendix:
+      // shown standalone while paused, then collapsed into the turn card after Continue / Finish.
+      const hasResponded =
+        item.hasResponse ||
+        item.iteration < context.currentIteration ||
+        (context.lastSubmittedIteration != null &&
+          context.lastSubmittedIteration >= item.iteration) ||
+        !context.isJobActive;
+      const isActivePause =
+        context.isAwaitingFeedback && item.iteration === context.pausedIteration && !hasResponded;
+
+      if (!isActivePause) return null;
+
+      return (
+        <CompletionReadinessCard
+          readyToConclude={item.readyToConclude}
+          completionConfidence={item.completionConfidence}
+          completionReason={item.completionReason}
         />
       );
     }

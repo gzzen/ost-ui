@@ -19,6 +19,19 @@ export interface IterationSummaryThreadItem {
   turn: TurnData;
 }
 
+/** Completion readiness assessment paired with an iteration turn until Continue / Finish is sent. */
+export interface CompletionReadinessThreadItem {
+  kind: 'completion_readiness';
+  id: string;
+  iteration: number;
+  ts: string | null;
+  readyToConclude: boolean | null;
+  completionConfidence: string | null;
+  completionReason: string;
+  /** True when the scientist (or timeout policy) has already responded for this iteration. */
+  hasResponse: boolean;
+}
+
 /** Scientist feedback or timeout/continue response emitted after an iteration. */
 export interface FeedbackThreadItem {
   kind: 'feedback';
@@ -37,7 +50,10 @@ export interface FeedbackThreadItem {
  * 2. Emit it in `buildThreadItems()`.
  * 3. Add a matching `case` in `ThreadItemRenderer.tsx`.
  */
-export type ThreadItem = IterationSummaryThreadItem | FeedbackThreadItem;
+export type ThreadItem =
+  | IterationSummaryThreadItem
+  | CompletionReadinessThreadItem
+  | FeedbackThreadItem;
 
 /**
  * Flattens sorted `TurnData[]` into an ordered list of peer `ThreadItem` entries.
@@ -49,15 +65,36 @@ export function buildThreadItems(turns: readonly TurnData[]): ThreadItem[] {
   const items: ThreadItem[] = [];
 
   for (const turn of turns) {
+    const turnTs = turn.awaitingEvent?.ts ?? turn.knowledgeSummary?.created_at ?? null;
+    const hasResponse = turn.feedbackEntries.length > 0 || turn.receivedEvent !== null;
+
     items.push({
       kind: 'iteration_summary',
       id: `iter-${turn.iteration}`,
       iteration: turn.iteration,
-      ts: turn.awaitingEvent?.ts ?? turn.knowledgeSummary?.created_at ?? null,
+      ts: turnTs,
       turn,
     });
 
-    if (turn.feedbackEntries.length > 0 || turn.receivedEvent !== null) {
+    const hasReadiness =
+      turn.readyToConclude !== null ||
+      Boolean(turn.completionConfidence) ||
+      Boolean(turn.completionReason);
+
+    if (hasReadiness) {
+      items.push({
+        kind: 'completion_readiness',
+        id: `readiness-${turn.iteration}`,
+        iteration: turn.iteration,
+        ts: turnTs,
+        readyToConclude: turn.readyToConclude,
+        completionConfidence: turn.completionConfidence,
+        completionReason: turn.completionReason,
+        hasResponse,
+      });
+    }
+
+    if (hasResponse) {
       items.push({
         kind: 'feedback',
         id: `feedback-${turn.iteration}`,

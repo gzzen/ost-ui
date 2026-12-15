@@ -6,12 +6,12 @@
  * an on-demand `summary.json` artifact fallback when metadata is not yet
  * present) and inline unembedded plots via `InlinePlotCard`.
  *
- * Suggested Next Steps appendix policy:
- * - While user selection (`FeedbackComposer`) is active on this turn, the gray
- *   appendix and its toggle are completely hidden to avoid duplicating the
- *   composer's clickable suggestion chips.
- * - After a response has been sent (or once the job is terminal), a collapsed-by-
- *   default toggle button reveals the gray bullet list on demand.
+ * Collapsible appendices policy (Completion Readiness & Suggested Next Steps):
+ * - While user selection (`CompletionReadinessCard` + `FeedbackComposer`) is
+ *   active on this turn, both appendices and their toggles are hidden to avoid
+ *   duplicating the live readiness card and clickable suggestion chips.
+ * - After a response has been sent (or once the job is terminal), collapsed-by-
+ *   default toggle buttons attach both sections to this card's footer.
  */
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, FileText } from 'lucide-react';
@@ -19,6 +19,7 @@ import type { IterationSummaryMetadata } from '@/api/types/pipeline';
 import { MarkdownView } from '@/components/MarkdownView';
 import { useArtifact } from '@/hooks/useArtifact';
 import type { TurnData } from './buildTurns';
+import { CompletionReadinessBadges } from './CompletionReadinessCard';
 import { InlinePlotCard } from './InlinePlotCard';
 import { ThreadCard } from './ThreadCard';
 
@@ -28,7 +29,7 @@ export interface IterationTurnCardProps {
   /** True when the feedback composer is currently open and waiting for this turn. */
   isCurrentPaused: boolean;
   /** True once a response has been sent for this turn (or the job is terminal). */
-  canShowSuggestionsAppendix: boolean;
+  canShowAppendices: boolean;
   onOpenArtifact: (relPath: string) => void;
 }
 
@@ -45,9 +46,10 @@ export function IterationTurnCard({
   jobId,
   turn,
   isCurrentPaused,
-  canShowSuggestionsAppendix,
+  canShowAppendices,
   onOpenArtifact,
 }: IterationTurnCardProps) {
+  const [showReadiness, setShowReadiness] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Only fetch `summary.json` if structured `body_markdown` wasn't already supplied inline.
@@ -106,9 +108,15 @@ export function IterationTurnCard({
   }, [turn.counts]);
 
   const timestamp = turn.awaitingEvent?.ts || turn.knowledgeSummary?.created_at || null;
-  // Hide appendix toggle completely while user selection is active; show only after response is sent.
-  const showAppendixControl =
-    !isCurrentPaused && canShowSuggestionsAppendix && turn.suggestedNextSteps.length > 0;
+  const hasReadiness =
+    turn.readyToConclude !== null ||
+    Boolean(turn.completionConfidence) ||
+    Boolean(turn.completionReason);
+
+  // Hide appendix toggles completely while user selection is active; show only after response is sent.
+  const showReadinessAppendix = !isCurrentPaused && canShowAppendices && hasReadiness;
+  const showSuggestionsAppendix =
+    !isCurrentPaused && canShowAppendices && turn.suggestedNextSteps.length > 0;
 
   const headerActions = turn.summaryArtifactPath ? (
     <button
@@ -124,7 +132,7 @@ export function IterationTurnCard({
   ) : undefined;
 
   const footer =
-    embeddedPlots.length > 0 || showAppendixControl ? (
+    embeddedPlots.length > 0 || showReadinessAppendix || showSuggestionsAppendix ? (
       <div className="stack gap-sm">
         {/* Quick artifact links for plots embedded directly inside `body_markdown` */}
         {embeddedPlots.length > 0 && (
@@ -144,8 +152,43 @@ export function IterationTurnCard({
           </div>
         )}
 
+        {/* Collapsible completion readiness appendix — attached once Continue / Finish is sent */}
+        {showReadinessAppendix && (
+          <div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ paddingLeft: 0 }}
+              onClick={() => setShowReadiness((v) => !v)}
+              aria-expanded={showReadiness}
+            >
+              {showReadiness ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              <span>Completion readiness</span>
+              {turn.readyToConclude !== null && (
+                <span className="tab-count">
+                  {turn.readyToConclude ? 'ready' : 'continue'}
+                </span>
+              )}
+            </button>
+
+            {showReadiness && (
+              <div className="stack gap-xs" style={{ marginTop: 6, paddingLeft: 18 }}>
+                <CompletionReadinessBadges
+                  readyToConclude={turn.readyToConclude}
+                  completionConfidence={turn.completionConfidence}
+                />
+                {turn.completionReason && (
+                  <div className="text-xs muted" style={{ whiteSpace: 'pre-wrap' }}>
+                    {turn.completionReason}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Collapsible gray appendix — hidden by default and hidden while user selection is active */}
-        {showAppendixControl && (
+        {showSuggestionsAppendix && (
           <div>
             <button
               type="button"

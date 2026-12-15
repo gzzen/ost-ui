@@ -5,6 +5,12 @@ export {
   CoInvestigationPanel,
   type CoInvestigationPanelProps,
 } from './CoInvestigationPanel';
+export {
+  CompletionReadinessBadges,
+  CompletionReadinessCard,
+  type CompletionReadinessBadgesProps,
+  type CompletionReadinessCardProps,
+} from './CompletionReadinessCard';
 export { FeedbackBubble, type FeedbackBubbleProps } from './FeedbackBubble';
 export { FeedbackComposer, type FeedbackComposerProps } from './FeedbackComposer';
 export { InlinePlotCard, type InlinePlotCardProps } from './InlinePlotCard';
@@ -24,6 +30,7 @@ export {
 } from './ThreadItemRenderer';
 export {
   buildThreadItems,
+  type CompletionReadinessThreadItem,
   type FeedbackThreadItem,
   type IterationSummaryThreadItem,
   type ThreadItem,
