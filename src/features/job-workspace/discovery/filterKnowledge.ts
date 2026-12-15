@@ -45,6 +45,15 @@ export function getSummaryArtifactPath(stage: StageResult | null | undefined): s
   return ref?.path ?? null;
 }
 
+/** Locates the structured `summary.json` artifact path attached to a stage, if any. */
+export function getSummaryJsonArtifactPath(stage: StageResult | null | undefined): string | null {
+  if (!stage) return null;
+  const ref =
+    stage.artifacts.find((a) => a.kind === 'structured_json') ??
+    stage.artifacts.find((a) => a.path.endsWith('summary.json'));
+  return ref?.path ?? null;
+}
+
 /** Indexes `after_iteration` / `iteration_summary` stage results by 1-based iteration number. */
 export function indexStagesByIteration(stages: readonly StageResult[]): Map<number, StageResult> {
   const map = new Map<number, StageResult>();
@@ -118,10 +127,16 @@ export function filterKnowledgeByIteration(
   for (const [stageIter, stage] of pluginStagesByIter.entries()) {
     if (iter != null && stageIter !== iter) continue;
     if (seenSummaryIters.has(stageIter)) continue;
+    const metaHeadline =
+      typeof stage.metadata?.headline === 'string' && stage.metadata.headline.trim()
+        ? stage.metadata.headline.trim()
+        : '';
+    const metaBody =
+      typeof stage.metadata?.body_markdown === 'string' ? stage.metadata.body_markdown.trim() : '';
     extraPluginSummaries.push({
       iteration: stageIter,
-      strapline: stage.summary || `Iteration ${stageIter} Briefing`,
-      summary: '',
+      strapline: metaHeadline || stage.summary || `Iteration ${stageIter} Briefing`,
+      summary: metaBody,
       created_at: null,
     });
   }

@@ -1,9 +1,11 @@
 /**
  * Single iteration briefing card in the Co-Investigation Thread (M3.1).
  *
- * Fetches `summary.md` via the shared `useArtifact` hook (M1.6), renders inline
- * unembedded plots via `InlinePlotCard`, and pairs the agent briefing with the
- * scientist's `FeedbackBubble`.
+ * Renders the structured `body_markdown` directly from `iteration_summary` stage
+ * metadata / `awaiting_feedback` SSE payloads (with an on-demand `summary.json`
+ * artifact fallback when metadata is not yet present), renders inline plots via
+ * `InlinePlotCard`, and pairs the agent briefing with the scientist's
+ * `FeedbackBubble`.
  *
  * Suggested Next Steps appendix policy:
  * - While user selection (`FeedbackComposer`) is active on this turn, the gray
@@ -13,18 +15,12 @@
  *   default toggle button reveals the gray bullet list on demand.
  */
 import { useMemo, useState } from 'react';
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
-  FileText,
-  Sparkles,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, ExternalLink, FileText } from 'lucide-react';
+import type { IterationSummaryMetadata } from '@/api/types/pipeline';
 import { MarkdownView } from '@/components/MarkdownView';
 import { useArtifact } from '@/hooks/useArtifact';
 import { formatTimeOnly, formatTimestamp } from '@/utils/format';
-import { confidenceTone, type TurnData } from './buildTurns';
+import type { TurnData } from './buildTurns';
 import './co-investigation.css';
 import { FeedbackBubble } from './FeedbackBubble';
 import { InlinePlotCard } from './InlinePlotCard';
@@ -57,16 +53,53 @@ export function IterationTurnCard({
 }: IterationTurnCardProps) {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
+  // Only fetch `summary.json` if structured `body_markdown` wasn't already supplied inline.
+  const fallbackJsonPath = turn.bodyMarkdown ? null : turn.summaryJsonArtifactPath;
   const {
-    text: summaryMd,
-    loading: summaryLoading,
-    error: summaryError,
-  } = useArtifact(jobId, turn.summaryArtifactPath, { mode: 'text' });
+    text: summaryJsonText,
+    loading: summaryJsonLoading,
+    error: summaryJsonError,
+  } = useArtifact(jobId, fallbackJsonPath, { mode: 'text' });
 
-  const unembeddedPlots = useMemo(() => {
-    if (!summaryMd) return turn.visualizations;
-    return turn.visualizations.filter((v) => !summaryMd.includes(v.path));
-  }, [summaryMd, turn.visualizations]);
+  const parsedSummaryJson = useMemo<Partial<IterationSummaryMetadata> | null>(() => {
+    if (!summaryJsonText) return null;
+    try {
+      const parsed: unknown = JSON.parse(summaryJsonText);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Partial<IterationSummaryMetadata>)
+        : null;
+    } catch {
+      return null;
+    }
+  }, [summaryJsonText]);
+
+  const resolvedBodyMarkdown = useMemo(() => {
+    if (turn.bodyMarkdown) return turn.bodyMarkdown;
+    if (
+      typeof parsedSummaryJson?.body_markdown === 'string' &&
+      parsedSummaryJson.body_markdown.trim()
+    ) {
+      return parsedSummaryJson.body_markdown.trim();
+    }
+    return null;
+  }, [turn.bodyMarkdown, parsedSummaryJson]);
+
+  // Split visualizations into those already embedded in `body_markdown` vs. those needing cards.
+  const { unembeddedPlots, embeddedPlots } = useMemo(() => {
+    if (!resolvedBodyMarkdown) {
+      return { unembeddedPlots: turn.visualizations, embeddedPlots: [] };
+    }
+    const unembedded: typeof turn.visualizations = [];
+    const embedded: typeof turn.visualizations = [];
+    for (const v of turn.visualizations) {
+      if (resolvedBodyMarkdown.includes(v.path)) {
+        embedded.push(v);
+      } else {
+        unembedded.push(v);
+      }
+    }
+    return { unembeddedPlots: unembedded, embeddedPlots: embedded };
+  }, [resolvedBodyMarkdown, turn.visualizations]);
 
   const countEntries = useMemo(() => {
     if (!turn.counts) return [];
@@ -87,38 +120,8 @@ export function IterationTurnCard({
         style={{ gap: 12 }}
       >
         <div className="row-between" style={{ alignItems: 'flex-start' }}>
-          <div className="stack gap-xs" style={{ flex: 1 }}>
-            <div className="row gap-xs">
-              <span className={`badge ${isCurrentPaused ? 'badge-warn' : 'badge-info'}`}>
-                Iteration {turn.iteration}
-              </span>
-              {turn.stage && (
-                <span className="badge badge-neutral">
-                  <Sparkles size={11} /> iteration_summary
-                </span>
-              )}
-              {turn.modeUsed && <span className="badge badge-neutral">{turn.modeUsed}</span>}
-              {turn.fallbackUsed && <span className="badge badge-warn">fallback</span>}
-              {turn.model && <span className="badge badge-neutral">{turn.model}</span>}
-              {turn.readyToConclude !== null && (
-                <span
-                  className={`badge ${turn.readyToConclude ? 'badge-success' : 'badge-warn'}`}
-                >
-                  {turn.readyToConclude ? (
-                    <>
-                      <CheckCircle2 size={11} /> Ready to conclude
-                    </>
-                  ) : (
-                    'More investigation suggested'
-                  )}
-                </span>
-              )}
-              {turn.completionConfidence && (
-                <span className={`badge badge-${confidenceTone(turn.completionConfidence)}`}>
-                  confidence: {turn.completionConfidence}
-                </span>
-              )}
-            </div>
+          <div className="stack" style={{ gap: 3, flex: 1 }}>
+            <div className="section-label mb-0">Iteration {turn.iteration}</div>
             {turn.headline && (
               <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: '-0.01em' }}>
                 {turn.headline}
@@ -157,17 +160,16 @@ export function IterationTurnCard({
           </div>
         )}
 
-        {/* Rendered summary.md artifact (preferred) or knowledge summary fallback */}
-        {summaryLoading ? (
-          <div className="text-xs muted">Loading {turn.summaryArtifactPath}…</div>
-        ) : summaryMd ? (
-          <MarkdownView content={summaryMd} jobId={jobId} />
+        {/* Structured `body_markdown` from metadata/SSE/summary.json, or legacy knowledge fallback */}
+        {summaryJsonLoading ? (
+          <div className="text-xs muted">Loading {fallbackJsonPath}…</div>
+        ) : resolvedBodyMarkdown ? (
+          <MarkdownView content={resolvedBodyMarkdown} jobId={jobId} />
         ) : (
           <div className="stack gap-md">
-            {summaryError && (
+            {summaryJsonError && (
               <div className="text-xs" style={{ color: 'var(--warn-ink)' }}>
-                Could not fetch {turn.summaryArtifactPath} ({summaryError}); showing fallback
-                summary.
+                Could not fetch {fallbackJsonPath} ({summaryJsonError}); showing fallback summary.
               </div>
             )}
             {turn.knowledgeSummary?.summary ? (
@@ -179,19 +181,10 @@ export function IterationTurnCard({
                 Iteration {turn.iteration} completed without a written summary briefing.
               </div>
             )}
-
-            {turn.completionReason && (
-              <div className="card" style={{ padding: '10px 12px', background: 'var(--bg)' }}>
-                <div className="section-label" style={{ marginBottom: 4 }}>
-                  Completion Readiness Rationale
-                </div>
-                <div className="text-xs">{turn.completionReason}</div>
-              </div>
-            )}
           </div>
         )}
 
-        {/* Inline previews for plots not already embedded in summary.md */}
+        {/* Inline previews for plots not already embedded in `body_markdown` */}
         {unembeddedPlots.length > 0 && (
           <div className="stack gap-sm">
             <div className="section-label mb-0">
@@ -211,11 +204,11 @@ export function IterationTurnCard({
           </div>
         )}
 
-        {/* Artifact links for plots embedded inside summary.md */}
-        {summaryMd && turn.visualizations.length > 0 && (
+        {/* Quick artifact links for plots embedded directly inside `body_markdown` */}
+        {embeddedPlots.length > 0 && (
           <div className="row gap-xs divider-top" style={{ paddingTop: 10 }}>
             <span className="text-xs subtle">Plots:</span>
-            {turn.visualizations.map((viz) => (
+            {embeddedPlots.map((viz) => (
               <button
                 key={viz.path}
                 type="button"

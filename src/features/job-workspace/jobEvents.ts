@@ -36,9 +36,15 @@ export function parseAwaitingFeedbackEvent(evt: JobEvent): ParsedAwaitingFeedbac
     data: {
       iteration,
       max_iterations: typeof d.max_iterations === 'number' ? d.max_iterations : iteration,
+      headline: typeof d.headline === 'string' ? d.headline : '',
+      body_markdown: typeof d.body_markdown === 'string' ? d.body_markdown : '',
       summary: typeof d.summary === 'string' ? d.summary : '',
       summary_artifact:
         typeof d.summary_artifact === 'string' && d.summary_artifact ? d.summary_artifact : null,
+      summary_json_artifact:
+        typeof d.summary_json_artifact === 'string' && d.summary_json_artifact
+          ? d.summary_json_artifact
+          : null,
       visualizations: Array.isArray(d.visualizations)
         ? d.visualizations.filter((v): v is string => typeof v === 'string' && Boolean(v))
         : [],

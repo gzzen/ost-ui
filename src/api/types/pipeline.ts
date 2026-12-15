@@ -106,12 +106,36 @@ export interface JobFeedbackResponse {
   feedback_recorded: boolean;
 }
 
+/** Structured metadata persisted in `StageResult.metadata` and `summary.json` by `iteration_summary`. */
+export interface IterationSummaryMetadata {
+  iteration: number;
+  headline: string;
+  body_markdown: string;
+  mode_used?: SummaryMode | string;
+  fallback_used?: boolean;
+  ready_to_conclude?: boolean;
+  completion_confidence?: CompletionConfidence | string;
+  completion_reason?: string;
+  suggested_next_steps?: string[];
+  visualizations?: Array<{
+    filename?: string;
+    path: string;
+    title?: string;
+    description?: string;
+  }>;
+  counts?: Record<string, number>;
+  model?: string;
+}
+
 /** Structured payload inside an `awaiting_feedback` SSE event. */
 export interface AwaitingFeedbackEventData {
   iteration: number;
   max_iterations: number;
+  headline: string;
+  body_markdown: string;
   summary: string;
   summary_artifact: string | null;
+  summary_json_artifact: string | null;
   visualizations: string[];
   ready_to_conclude: boolean;
   completion_confidence: CompletionConfidence | string;

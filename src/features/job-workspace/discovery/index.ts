@@ -32,6 +32,7 @@ export {
   filterKnowledgeByIteration,
   getStageIteration,
   getSummaryArtifactPath,
+  getSummaryJsonArtifactPath,
   indexStagesByIteration,
   type FilteredKnowledge,
 } from './filterKnowledge';

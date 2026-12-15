@@ -16,7 +16,11 @@ import type {
   JobStagesResponse,
   StageResult,
 } from '@/api/types/pipeline';
-import { getStageIteration, getSummaryArtifactPath } from '../discovery/filterKnowledge';
+import {
+  getStageIteration,
+  getSummaryArtifactPath,
+  getSummaryJsonArtifactPath,
+} from '../discovery/filterKnowledge';
 import {
   parseAwaitingFeedbackEvent,
   parseFeedbackReceivedEvent,
@@ -34,7 +38,10 @@ export interface TurnData {
   feedbackEntries: FeedbackItem[];
   visualizations: Array<{ path: string; title: string }>;
   summaryArtifactPath: string | null;
+  summaryJsonArtifactPath: string | null;
   headline: string;
+  /** Structured briefing body without appended Visualizations / Readiness / Next Steps sections. */
+  bodyMarkdown: string | null;
   readyToConclude: boolean | null;
   completionConfidence: string | null;
   completionReason: string;
@@ -148,6 +155,8 @@ export function buildCoInvestigationTurns(
     const meta = stage?.metadata ?? {};
     const summaryArtifactPath =
       getSummaryArtifactPath(stage) ?? awaitingEvent?.data.summary_artifact ?? null;
+    const summaryJsonArtifactPath =
+      getSummaryJsonArtifactPath(stage) ?? awaitingEvent?.data.summary_json_artifact ?? null;
 
     // Deduplicate plots across stage artifacts, stage metadata, knowledge state, and SSE event.
     const vizSeen = new Set<string>();
@@ -207,11 +216,25 @@ export function buildCoInvestigationTurns(
         ? meta.suggested_next_steps.map(String)
         : awaitingEvent?.data.suggested_next_steps ?? [];
 
+    const metaHeadline =
+      typeof meta.headline === 'string' && meta.headline.trim() ? meta.headline.trim() : '';
     const headline =
+      metaHeadline ||
       stage?.summary ||
+      awaitingEvent?.data.headline ||
       ksSummary?.strapline ||
       awaitingEvent?.data.summary ||
       `Iteration ${iter} Summary`;
+
+    const metaBodyMarkdown =
+      typeof meta.body_markdown === 'string' && meta.body_markdown.trim()
+        ? meta.body_markdown.trim()
+        : null;
+    const eventBodyMarkdown =
+      awaitingEvent?.data.body_markdown && awaitingEvent.data.body_markdown.trim()
+        ? awaitingEvent.data.body_markdown.trim()
+        : null;
+    const bodyMarkdown = metaBodyMarkdown ?? eventBodyMarkdown;
 
     const counts =
       meta.counts && typeof meta.counts === 'object' && !Array.isArray(meta.counts)
@@ -227,7 +250,9 @@ export function buildCoInvestigationTurns(
       feedbackEntries,
       visualizations,
       summaryArtifactPath,
+      summaryJsonArtifactPath,
       headline,
+      bodyMarkdown,
       readyToConclude,
       completionConfidence,
       completionReason,

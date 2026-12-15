@@ -22,6 +22,8 @@ export function AwaitingFeedbackBanner({
   onReviewAndRespond,
 }: AwaitingFeedbackBannerProps) {
   const pausedIteration = latestAwaitingEvent?.data.iteration ?? Math.max(1, currentIteration);
+  const bannerSummary =
+    latestAwaitingEvent?.data.headline || latestAwaitingEvent?.data.summary || '';
 
   return (
     <div className="banner banner-warn" style={{ alignItems: 'center' }}>
@@ -31,9 +33,9 @@ export function AwaitingFeedbackBanner({
         {latestAwaitingEvent?.data.ready_to_conclude && (
           <span className="badge badge-success">Ready to conclude</span>
         )}
-        {latestAwaitingEvent?.data.summary && (
+        {bannerSummary && (
           <span className="text-xs" style={{ color: 'var(--ink)' }}>
-            {latestAwaitingEvent.data.summary}
+            {bannerSummary}
           </span>
         )}
       </div>
